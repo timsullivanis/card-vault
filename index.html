@@ -500,6 +500,8 @@ function tags(c) {
     : c.card_type === 'Insert' ? '<span class="tag">INSERT</span>' : '') + (c.is_sample ? '<span class="tag sample">SAMPLE</span>' : '');
 }
 const cls = n => n == null ? 'muted' : n >= 0 ? 'pos' : 'neg';
+const isEst = c => /^estimate/i.test(c.last_comp_note || '');
+const estTag = c => isEst(c) ? '<span class="tag" title="Estimated value, not from sales of this exact card">EST</span>' : '';
 const statusChip = c => `<span class="chip ${STATUS_CLASS[c.status] || 's-hold'}">${esc(c.status)}</span>`;
 
 function rowHTML(c) {
@@ -509,7 +511,7 @@ function rowHTML(c) {
     <td><b>${esc(c.player || '(no name)')}</b>${tags(c)}<div class="sub">#${esc(c.card_number || '—')}${c.team ? ' · ' + esc(c.team) : ''}</div></td>
     <td>${esc(parallel(c))}<div class="sub">${esc(c.box_source)}</div></td>
     <td>${esc(c.binder_location)}<div class="sub">${esc(c.page_or_slot)}</div></td>
-    <td class="num"><b>${money(c.raw_comp)}</b><div class="sub">${esc(c.last_comp_date)}</div></td>
+    <td class="num"><b>${money(c.raw_comp)}</b>${estTag(c)}<div class="sub">${esc(c.last_comp_date)}</div></td>
     <td class="num">${money(c.est_psa9)}</td>
     <td class="num">${money(c.est_psa10)}</td>
     <td class="num ${cls(m.net10)}"><b>${signed(m.net10)}</b></td>
@@ -531,7 +533,7 @@ function cardHTML(c) {
         ${c.buyback_eligible ? `<span class="chip s-buyback">Buyback ${money(c.buyback_tier)}</span>` : ''}
         ${c.pregrade_pass ? '<span class="chip" style="color:var(--green);border-color:#1f5a2c">Pre-grade ✓</span>' : ''}</span>
     </span>
-    <span class="mc-val"><b>${money(c.raw_comp)}</b>
+    <span class="mc-val"><b>${money(c.raw_comp)}</b>${estTag(c)}
       ${m.net10 != null ? `<small class="${cls(m.net10)}">PSA 10 ${signed(m.net10)}</small>` : ''}
       ${m.cush9 != null ? `<small class="${cls(m.cush9)}">PSA 9 ${signed(m.cush9)}</small>` : ''}</span>
   </button>`;
@@ -567,7 +569,8 @@ function render() {
   if (onList) { $('#empty').hidden = true; renderChecklist(); return; }
 
   const list = visibleCards();
-  $('#viewinfo').textContent = `${list.length} card${list.length === 1 ? '' : 's'} · ${money(sum(list, c => c.raw_comp))} raw` +
+  const estN = list.filter(c => isEst(c) && c.raw_comp != null).length;
+  $('#viewinfo').textContent = `${list.length} card${list.length === 1 ? '' : 's'} · ${money(sum(list, c => c.raw_comp))} raw` + (estN ? ` (${estN} estimated)` : '') +
     (state.tab === 'buyback' ? ` · ${money(sum(list, c => c.buyback_tier))} buyback value` : '') +
     (state.tab === 'grade' ? ` · sorted by Net PSA 10 at ${activeFee().name}` : '');
   const empty = $('#empty');
