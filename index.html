@@ -282,6 +282,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
           <label><input type="checkbox" name="pregrade_pass"> Passes pre-grade review</label>
           <span class="muted">Buyback tier: <b class="bb" id="tierOut">$40</b></span>
           <span class="muted">Rarity: <b id="rareOut" style="color:var(--text)"></b></span>
+          <div class="muted" id="oddsOut" style="flex-basis:100%;font-size:13px"></div>
         </div>
       </fieldset>
       <fieldset>
@@ -444,14 +445,123 @@ function tierFor(pattern, color, printRun) {
 const live = c => c.status !== 'Sold';
 // MVP buyback only covers base cards and parallels from the regular 2026 Topps Chrome Football release
 const inBuyback = c => Number(c.year) === 2026 && String(c.brand_set).trim().toLowerCase() === 'topps chrome football' && ['Base', 'Rookie'].includes(c.card_type);
+// ---- pack odds, from Topps' official odds sheets. "1 in N packs" for ANY card of that kind,
+// by box type. Panini does not publish odds. size = how many different cards share those odds.
+const ODDS = {
+  '2026|topps chrome football': {
+    name: 'Topps 2026 odds sheet', perBox: {Mega: 6, 'Value box': 7, Hanger: 1}, def: 'Mega',
+    vet: {
+      'refractor': {Mega: 2, 'Value box': 4, Hanger: 1}, 'x-fractor': {Mega: 1}, 'raywave': {'Value box': 7},
+      'red/white/blue refractor': {'Value box': 7}, 'football leather': {'Value box': 7}, 'pulsar': {Hanger: 3},
+      'pink refractor': {Mega: 237, 'Value box': 983, Hanger: 237}, 'blue refractor': {Mega: 395, 'Value box': 1639, Hanger: 395},
+      'green refractor': {Mega: 599, 'Value box': 2483, Hanger: 599}, 'purple refractor': {Mega: 791, 'Value box': 3277, Hanger: 791},
+      'gold refractor': {Mega: 1186, 'Value box': 4916, Hanger: 1186},
+      'blue x-fractor': {Mega: 92}, 'green x-fractor': {Mega: 139}, 'purple x-fractor': {Mega: 183}, 'gold x-fractor': {Mega: 275},
+      'white x-fractor': {Mega: 458}, 'orange x-fractor': {Mega: 550}, 'black x-fractor': {Mega: 1375}, 'red x-fractor': {Mega: 2755},
+      'blue raywave': {'Value box': 233}, 'green raywave': {'Value box': 353}, 'purple raywave': {'Value box': 467}, 'gold raywave': {'Value box': 700},
+      'blue football leather': {'Value box': 233}, 'green football leather': {'Value box': 353}, 'purple football leather': {'Value box': 467},
+      'gold football leather': {'Value box': 700}, 'white football leather': {'Value box': 1166}, 'orange football leather': {'Value box': 1400},
+      'black football leather': {'Value box': 3499}, 'red football leather': {'Value box': 7010},
+    },
+    rookie: {
+      'refractor': {Mega: 6, 'Value box': 7, Hanger: 2}, 'x-fractor': {Mega: 2}, 'raywave': {'Value box': 21},
+      'red/white/blue refractor': {'Value box': 21}, 'football leather': {'Value box': 21}, 'pulsar': {Hanger: 8},
+    },
+    ins: {
+      A: {n: 'Activators', size: 25, '': {Mega: 25, 'Value box': 43, Hanger: 4}, 'refractor': {Mega: 48, 'Value box': 56, Hanger: 8}, 'x-fractor': {Mega: 25}, 'raywave': {'Value box': 43}},
+      SY: {n: 'Serenity', size: 25, '': {Mega: 25, 'Value box': 43, Hanger: 4}, 'refractor': {Mega: 48, 'Value box': 56, Hanger: 8}, 'x-fractor': {Mega: 25}, 'raywave': {'Value box': 43}},
+      BD: {n: 'Ball of Duty', '': {Mega: 25, 'Value box': 43, Hanger: 4}, 'refractor': {Mega: 48, 'Value box': 56, Hanger: 8}, 'x-fractor': {Mega: 25}},
+      TT: {n: 'Touchdown Theory', '': {Mega: 25, 'Value box': 43, Hanger: 4}, 'refractor': {Mega: 48, 'Value box': 56, Hanger: 8}, 'x-fractor': {Mega: 25}},
+      PP: {n: 'Power Players', '': {Hobby: 14}}, FS: {n: 'Future Stars', '': {Hobby: 14}}, '1991': {n: '1991 Topps', '': {Hobby: 14}},
+      INS: {n: 'Instinct', size: 40, '': {Mega: 15, 'Value box': 27, Hanger: 3}, 'refractor': {Mega: 30, 'Value box': 35, Hanger: 5}, 'x-fractor': {Mega: 15}},
+      ACT: {n: 'All Chrome Team', size: 25, '': {Mega: 25, 'Value box': 43, Hanger: 4}, 'refractor': {Mega: 48, 'Value box': 56, Hanger: 8}},
+      D: {n: 'Destiny', size: 35, '': {Mega: 18, 'Value box': 31, Hanger: 3}},
+    },
+  },
+  '2025|topps chrome football': {
+    name: 'Topps 2025 odds sheet', perBox: {}, def: 'Mega',
+    vet: {
+      'refractor': {Mega: 3, 'Value box': 4, Hanger: 1}, 'x-fractor': {Mega: 2}, 'hot pink x-fractor': {Mega: 4}, 'lime green x-fractor': {Mega: 10},
+      'raywave': {'Value box': 5}, 'red/white/blue refractor': {'Value box': 10}, 'football leather': {'Value box': 10}, 'pulsar': {Mega: 10, 'Value box': 10, Hanger: 1},
+      'pink refractor': {Mega: 200, 'Value box': 610, Hanger: 116}, 'blue refractor': {Mega: 333, 'Value box': 1017, Hanger: 193},
+      'green refractor': {Mega: 504, 'Value box': 1541, Hanger: 291}, 'purple refractor': {Mega: 665, 'Value box': 2034, Hanger: 384},
+      'gold refractor': {Mega: 998, 'Value box': 3050, Hanger: 576},
+    },
+    rookie: {
+      'refractor': {Mega: 7, 'Value box': 7, Hanger: 3}, 'x-fractor': {Mega: 5}, 'hot pink x-fractor': {Mega: 10}, 'lime green x-fractor': {Mega: 28},
+      'raywave': {'Value box': 14}, 'red/white/blue refractor': {'Value box': 28}, 'football leather': {'Value box': 28}, 'pulsar': {Mega: 28, 'Value box': 28, Hanger: 2},
+      'blue refractor': {Mega: 997, 'Value box': 3049, Hanger: 577}, 'green refractor': {Mega: 1511, 'Value box': 4622, Hanger: 873}, 'gold refractor': {Mega: 2989, 'Value box': 9150, Hanger: 1728},
+    },
+    ins: {
+      '1975': {n: '1975 Topps', '': {Mega: 13, 'Value box': 25, Hanger: 4}, 'refractor': {Mega: 39, 'Value box': 39, Hanger: 6}, 'x-fractor': {Mega: 39}},
+      PP: {n: 'Power Players', '': {Mega: 11, 'Value box': 22, Hanger: 3}, 'refractor': {Mega: 34, 'Value box': 34, Hanger: 5}, 'x-fractor': {Mega: 34}},
+      FS: {n: 'Future Stars', '': {Mega: 18, 'Value box': 35, Hanger: 5}, 'refractor': {Mega: 55, 'Value box': 55, Hanger: 8}, 'x-fractor': {Mega: 55}},
+      F15: {n: 'Fortune 15', '': {Mega: 13, 'Value box': 25, Hanger: 4}, 'refractor': {Mega: 39, 'Value box': 39, Hanger: 6}, 'x-fractor': {Mega: 39}},
+      LOG: {n: 'Legends of the Gridiron', '': {Mega: 11, 'Value box': 22, Hanger: 3}, 'refractor': {Mega: 34, 'Value box': 34, Hanger: 5}, 'x-fractor': {Mega: 34}},
+      ACT: {n: 'All-Chrome Team', '': {Mega: 18, 'Value box': 35, Hanger: 5}, 'refractor': {Mega: 55, 'Value box': 55, Hanger: 8}, 'x-fractor': {Mega: 55}},
+    },
+  },
+  '2026|topps football': {
+    name: 'Topps 2026 odds sheet', perBox: {Blaster: 6, Mega: 12, Hanger: 1, 'Fat pack': 1}, def: 'Blaster',
+    vet: {'rainbow foil': {Blaster: 49, Mega: 49, Hanger: 9, 'Fat pack': 17}, 'holo foil': {Blaster: 48, Mega: 48, Hanger: 12, 'Fat pack': 20}, 'diamante': {Hanger: 3}, 'football': {Blaster: 9}},
+    ins: {
+      '91TF': {n: '1991 Topps', size: 50, '': {Blaster: 5, Mega: 5, Hanger: 2, 'Fat pack': 3}},
+      '91TR': {n: '1991 Topps Rookies', size: 50, '': {Blaster: 5, Mega: 5, Hanger: 2, 'Fat pack': 3}},
+      TP: {n: 'Topps Profiles', size: 25, '': {Blaster: 9, Mega: 9, Hanger: 3, 'Fat pack': 5}},
+      BTP: {n: 'Big Ticket Players', size: 25, '': {Blaster: 9, Mega: 9, Hanger: 3, 'Fat pack': 5}},
+      '25ATT': {n: '2025 All Topps Team', size: 20, '': {Blaster: 11, Mega: 11, Hanger: 3, 'Fat pack': 6}},
+      NFLS: {n: 'NFL Stars', size: 40, '': {Blaster: 16, Hanger: 3, 'Fat pack': 2}},
+      NFLM: {n: 'NFL Material relic', size: 48, '': {Blaster: 444, Mega: 383, Hanger: 101, 'Fat pack': 294}},
+    },
+  },
+};
+const NO_ODDS = /panini/i;
+const nfmt = n => Math.round(n).toLocaleString('en-US');
+function packOdds(c) {  // null, or {packs, fmt, kind, exact, boxes, src, approx}
+  const set = ODDS[`${Number(c.year)}|${String(c.brand_set || '').trim().toLowerCase()}`];
+  if (!set) return null;
+  const pat = String(c.pattern || '').toLowerCase(), col = String(c.color || '').toLowerCase();
+  const par = [col === 'silver' || col === 'brown' ? '' : col, pat === 'base' ? '' : pat].filter(Boolean).join(' ');
+  const pname = [c.color, c.pattern === 'Base' ? '' : c.pattern].filter(Boolean).join(' ');
+  let row, size, kind, approx = false;
+  if (c.card_type === 'Insert') {
+    const ins = set.ins[(String(c.card_number || '').toUpperCase().match(/^([A-Z0-9]+)-/) || [])[1]];
+    if (!ins) return null;
+    row = ins[par] || (par.endsWith('foil') ? ins[''] : null); size = ins.size;
+    kind = ins.n + (par ? ' ' + pname : '') + ' insert';
+  } else if (c.card_type === 'Base' || c.card_type === 'Rookie') {
+    if (!par) return null;
+    const rk = Number(c.card_number) > 300 || c.card_type === 'Rookie' && !(Number(c.card_number) <= 300);
+    row = rk && set.rookie ? set.rookie[par] : null;
+    if (rk && !row && set.vet[par]) { row = set.vet[par]; approx = true; }   // only the veteran rate is published
+    if (!rk) row = set.vet[par];
+    size = rk ? 100 : 300; kind = pname + (rk ? ' rookie' : '');
+  }
+  if (!row) return null;
+  const src = /mega/i.test(c.box_source) ? 'Mega' : /blaster|value/i.test(c.box_source) ? (set.perBox.Blaster ? 'Blaster' : 'Value box') : /hanger/i.test(c.box_source) ? 'Hanger' : set.def;
+  const fmt = row[src] ? src : row[set.def] ? set.def : Object.keys(row)[0];
+  const packs = row[fmt], exact = size ? packs * size : null, pb = set.perBox[fmt];
+  return {packs, fmt, kind, exact, approx, src: set.name, boxes: exact && pb ? exact / pb : null};
+}
+const oddsShort = o => `1 in ${nfmt(o.packs)} ${o.fmt} pack${o.packs === 1 ? '' : 's'}`;
+function oddsLong(c) {
+  const o = packOdds(c);
+  if (!o) return NO_ODDS.test(c.brand_set) ? 'Panini does not publish pack odds for this set.' : '';
+  let t = `Any ${o.kind}: ${o.approx ? 'at least ' : ''}${oddsShort(o)}.`;
+  if (o.approx) t += ' That is the veteran rate; rookie versions are harder and not listed.';
+  else if (o.exact) t += ` This exact card: about 1 in ${nfmt(o.exact)} packs` + (o.boxes ? ` (~${nfmt(o.boxes)} ${o.fmt.replace(/ box$/, '')} boxes).` : '.');
+  return t + ` Source: ${o.src}.`;
+}
 function rarity(c) {  // [rank, label]; lower rank = rarer. Exact only for serial-numbered cards.
   const n = Number(c.print_run) || 0;
   if (n === 1) return [0, '1 of 1'];
-  if (n) return [n, (n <= 10 ? 'Ultra rare' : n <= 50 ? 'Very rare' : n <= 99 ? 'Rare' : n <= 299 ? 'Scarce' : 'Numbered') + ` · only ${n} made`];
+  if (n) return [n, (packOdds(c) ? oddsShort(packOdds(c)) + ' · ' : '') + (n <= 10 ? 'Ultra rare' : n <= 50 ? 'Very rare' : n <= 99 ? 'Rare' : n <= 299 ? 'Scarce' : 'Numbered') + ` · only ${n} made`];
   if (c.card_type === 'Auto') return [5000, 'Autograph, not numbered'];
-  if ((c.pattern && c.pattern !== 'Base') || c.color) return [10000, 'Unnumbered parallel'];
-  if (c.card_type === 'Insert') return [20000, 'Insert'];
-  return [30000, 'Common base card'];
+  const o = packOdds(c);
+  if (o) return [1e8 - (o.exact || o.packs * 50), oddsShort(o)];   // tougher pull = rarer
+  if ((c.pattern && c.pattern !== 'Base') || c.color) return [2e8, 'Unnumbered parallel'];
+  if (c.card_type === 'Insert') return [2e8 + 1, 'Insert'];
+  return [2e8 + 2, 'Common base card'];
 }
 const TABS = [
   {id: 'all', label: 'All Cards', filter: () => true, empty: 'No cards yet. Tap + to log your first card.'},
@@ -546,7 +656,8 @@ function cardHTML(c) {
       <span class="mc-chips">${statusChip(c)}
         ${c.buyback_eligible ? `<span class="chip s-buyback">Buyback ${money(c.buyback_tier)}</span>` : ''}
         ${c.pregrade_pass ? '<span class="chip" style="color:var(--green);border-color:#1f5a2c">Pre-grade ✓</span>' : ''}
-        ${c.print_run ? `<span class="chip" style="color:var(--purple);border-color:#553c85">${esc(rarity(c)[1].split(' · ')[0])} /${c.print_run}</span>` : ''}</span>
+        ${c.print_run ? `<span class="chip" style="color:var(--purple);border-color:#553c85">${esc(rarity(c)[1].split(' · ').slice(-2)[0])} /${c.print_run}</span>` : ''}
+        ${packOdds(c) ? `<span class="chip" style="color:var(--muted)">${esc(oddsShort(packOdds(c)))}</span>` : ''}</span>
     </span>
     <span class="mc-val"><b>${money(c.raw_comp)}</b>${estTag(c)}
       ${m.net10 != null ? `<small class="${cls(m.net10)}">PSA 10 ${signed(m.net10)}</small>` : ''}
@@ -701,6 +812,7 @@ function updateMath() {
   $('#tierOut').textContent = ok ? money(tierFor(d.pattern, d.color, Number(d.print_run) || 0)) : 'not in the program';
   F.buyback_eligible.disabled = RO || !ok; if (!ok) F.buyback_eligible.checked = false;
   $('#rareOut').textContent = rarity(d)[1];
+  $('#oddsOut').textContent = oddsLong(d);
   if (c.est_psa9 == null && c.est_psa10 == null) {
     $('#mathBox').innerHTML = '<span class="muted">Enter PSA 9 / PSA 10 estimates to see grading net math.</span>'; return;
   }
