@@ -621,10 +621,16 @@ function renderChecklist() {
   const label = (allSets().find(([k]) => k === key) || ['', 'No sets yet'])[1];
   const items = state.checklist.filter(x => setKey(x) === key)
     .sort((a, b) => compare(a.card_number, b.card_number, 1));
-  const owned = {};
-  for (const c of state.cards) if (setKey(c) === key && c.status !== 'Sold') (owned[normNum(c.card_number)] ||= []).push(c);
-  const onList = new Set(items.map(x => normNum(x.card_number)));
-  const extras = Object.entries(owned).filter(([n]) => !onList.has(n)).flatMap(([, list]) => list);
+  const listed = {};
+  for (const x of items) (listed[normNum(x.card_number)] ||= []).push(String(x.player).trim().toLowerCase());
+  const owned = {}, extras = [];
+  for (const c of state.cards) {
+    if (setKey(c) !== key || c.status === 'Sold') continue;
+    const n = normNum(c.card_number), names = listed[n];
+    // inserts and autos often reuse low numbers, so they only count when the player matches too
+    const loose = c.card_type === 'Insert' || c.card_type === 'Auto';
+    if (names && (!loose || names.includes(String(c.player).trim().toLowerCase()))) (owned[n] ||= []).push(c); else extras.push(c);
+  }
   const haveText = list => `<span class="ok">✓${list.length > 1 ? ' ×' + list.length : ''}</span><div class="sub">${esc([...new Set(list.map(parallel))].join(', '))}</div>`;
   const match = x => !q || [x.card_number, x.player, x.team, x.subset].join(' ').toLowerCase().includes(q);
   const row = x => { const mine = owned[normNum(x.card_number)];
