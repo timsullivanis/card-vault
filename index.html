@@ -485,7 +485,7 @@ function rowHTML(c) {
   const m = gradeMath(c);
   return `<tr class="row" data-id="${c.id}" tabindex="0">
     <td>${thumb(c)}</td>
-    <td><b>${esc(c.player || '(no name)')}</b>${tags(c)}<div class="sub">#${esc(c.card_number || '—')} · ${esc(c.team)}</div></td>
+    <td><b>${esc(c.player || '(no name)')}</b>${tags(c)}<div class="sub">#${esc(c.card_number || '—')}${c.team ? ' · ' + esc(c.team) : ''}</div></td>
     <td>${esc(parallel(c))}<div class="sub">${esc(c.box_source)}</div></td>
     <td>${esc(c.binder_location)}<div class="sub">${esc(c.page_or_slot)}</div></td>
     <td class="num"><b>${money(c.raw_comp)}</b><div class="sub">${esc(c.last_comp_date)}</div></td>
@@ -504,7 +504,7 @@ function cardHTML(c) {
     ${imgSrc(c.front_image_path) ? thumb(c) : ''}
     <span class="mc-main">
       <span class="mc-name">${esc(c.player || '(no name)')}</span>${tags(c)}
-      <span class="sub" style="display:block">#${esc(c.card_number || '—')} · ${esc(c.team)}</span>
+      <span class="sub" style="display:block">#${esc(c.card_number || '—')}${c.team ? ' · ' + esc(c.team) : ''}</span>
       <span class="sub" style="display:block">${esc(parallel(c))}${loc ? ' · ' + esc(loc) : ''}</span>
       <span class="mc-chips">${statusChip(c)}
         ${c.buyback_eligible ? `<span class="chip s-buyback">Buyback ${money(c.buyback_tier)}</span>` : ''}
