@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="robots" content="noindex,nofollow">
+<title>Card Vault</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c232d; --line:#2a313c; --text:#e6edf3; --muted:#8b949e;
+  --gold:#f2b84b; --green:#3fb950; --red:#f85149; --blue:#58a6ff; --purple:#bc8cff; --teal:#39c5bb;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+td:last-child{white-space:nowrap}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1280px;margin:0 auto;padding:0 12px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.muted{color:var(--muted)} .pos{color:var(--green)} .neg{color:var(--red)}
+
+/* top bar */
+.brand{display:flex;align-items:center;gap:8px;padding:12px 0 10px}
+.brand h1{font-size:19px;margin:0;flex:1;letter-spacing:.2px}
+.brand h1 span{color:var(--gold)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:#3d4654}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#1a1300;font-weight:650}
+.btn.danger{color:var(--red)}
+.btn.small{padding:4px 9px;min-height:30px;font-size:13px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
+/* summary */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.15}
+.stat small{color:var(--muted);font-size:12px}
+.stat.gold b{color:var(--gold)}
+.samplebar{margin-top:8px;display:flex;align-items:center;gap:10px;background:#2b230f;border:1px solid #5c4a17;
+  color:#f5d590;border-radius:10px;padding:8px 12px;font-size:13px}
+.samplebar span{flex:1}
+.syncbar{margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12.5px}
+.syncbar span{flex:1;min-width:180px}
+.syncbar .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px}
+.syncbar.bad .dot{background:var(--red)} .syncbar.bad span{color:#f5a3a0}
+.syncbar a{color:var(--blue)}
+.ro #btnAdd,.ro #fab,.ro #btnIO,.ro #btnSet,.ro #btnSync,.ro #syncLink,.ro #pubLink,.ro #btnClearSamples,.ro #btnSave,.ro #btnDelete,
+.ro .compadd,.ro .photo label,.ro [data-comp],.ro .kbdhint{display:none !important}
+/* checklist */
+.clhead{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.clhead h3{margin:0 0 2px;font-size:16px}
+.bar{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:999px}
+.clf{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.clf button{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:34px}
+.clf button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a1300;font-weight:650}
+.clsec{padding:14px 2px 6px;font-weight:650}
+.clsec span{color:var(--muted);font-weight:400;margin-left:6px;font-size:13px}
+.clrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #1f2630;padding:9px 4px}
+.clrow.have{cursor:pointer} .clrow.have:hover{background:var(--panel)}
+.clrow .n{width:46px;flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
+.clrow .p{flex:1;min-width:0}
+.clrow .h{flex:none;text-align:right;font-size:13px;max-width:45%}
+.clrow.need .p b{color:var(--muted);font-weight:500}
+.clrow.need .h{color:#6e7681}
+
+/* tabs + tools */
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:8px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:9px 11px;white-space:nowrap;font-weight:550}
+.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--gold)}
+.tab i{font-style:normal;font-size:12px;background:var(--panel2);border-radius:9px;padding:1px 7px;margin-left:4px;color:var(--muted)}
+.tools{display:flex;gap:8px;padding:10px 0 4px;flex-wrap:wrap;align-items:center}
+.tools input,.tools select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:38px}
+.tools input{flex:1 1 180px;min-width:0}
+.tools select{max-width:100%}
+.viewinfo{color:var(--muted);font-size:13px;padding:4px 0 8px}
+
+/* desktop table */
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th[data-sort]{cursor:pointer} th[data-sort]:hover{color:var(--text)}
+td{padding:8px;border-bottom:1px solid #1f2630;vertical-align:middle}
+tbody tr.row{cursor:pointer}
+tbody tr.row:hover{background:var(--panel)}
+tr.group td{background:var(--panel);font-weight:650;padding:9px 10px;border-bottom:1px solid var(--line)}
+tr.group td span{color:var(--muted);font-weight:400;margin-left:8px}
+.sub{color:var(--muted);font-size:12px}
+.thumb{width:36px;height:50px;border-radius:4px;object-fit:cover;background:var(--panel2);display:block}
+.thumb.none{border:1px dashed var(--line)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
+.s-hold{color:var(--muted)} .s-buyback{color:var(--gold);border-color:#6b531c} .s-grade{color:var(--blue);border-color:#1f4a7a}
+.s-sell{color:var(--teal);border-color:#1e5f5a} .s-pc{color:var(--purple);border-color:#553c85} .s-sold{color:#6e7681;text-decoration:line-through}
+.tag{font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:5px;background:var(--panel2);color:var(--muted);vertical-align:1px}
+.tag.rc{background:#12351d;color:var(--green)} .tag.auto{background:#33214f;color:var(--purple)} .tag.sample{background:#3b2f10;color:var(--gold)}
+.bb{color:var(--gold);font-weight:650}
+.ok{color:var(--green);font-weight:700}
+.empty{text-align:center;color:var(--muted);padding:48px 16px}
+
+/* mobile list */
+.mlist{display:none}
+.mgroup{padding:14px 2px 6px;font-weight:650}
+.mgroup span{color:var(--muted);font-weight:400;margin-left:6px;font-size:13px}
+.mcard{display:flex;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;align-items:flex-start}
+.mcard .thumb{width:44px;height:62px;flex:none}
+.mc-main{flex:1;min-width:0}
+.mc-name{font-weight:650;font-size:15px}
+.mc-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.mc-val{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.mc-val b{font-size:17px;display:block}
+.mc-val small{display:block;font-size:12px}
+.fab{display:none;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
+  background:var(--gold);color:#1a1300;border:0;font-size:30px;line-height:1;box-shadow:0 6px 18px #000a;z-index:6}
+
+/* dialogs */
+dialog{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:0;width:min(780px,96vw);max-height:92vh}
+dialog::backdrop{background:#000a}
+.dhead{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.dhead h2{font-size:16px;margin:0;flex:1}
+.dbody{padding:14px 16px}
+.dfoot{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--bg);flex-wrap:wrap}
+.dfoot .grow{flex:1}
+fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:10px 12px 12px}
+legend{color:var(--muted);font-size:12px;padding:0 6px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.grid .w2{grid-column:span 2} .grid .w4{grid-column:1/-1}
+label{display:block;font-size:12px;color:var(--muted)}
+label input,label select,label textarea{display:block;width:100%;margin-top:3px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 9px;color:var(--text);min-height:38px}
+label textarea{min-height:58px;resize:vertical}
+.checks{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.checks label{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--text)}
+.checks input{width:20px;height:20px;margin:0;min-height:0;accent-color:var(--gold)}
+.mathbox{background:var(--panel);border-radius:8px;padding:8px 10px;margin-top:10px;font-size:13px}
+.mathbox table td,.mathbox table th{padding:3px 6px;border:0;position:static}
+.photos{display:flex;gap:12px;flex-wrap:wrap}
+.photo{flex:1 1 140px}
+.photo img{width:100%;max-width:180px;border-radius:8px;display:block;margin-bottom:6px}
+.comprow{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #1f2630;font-size:13px}
+.comprow .d{color:var(--muted);width:86px;flex:none} .comprow .v{width:74px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.comprow .n{flex:1;min-width:0;color:var(--muted)} .comprow button{background:none;border:0;color:var(--muted);padding:4px 8px}
+.compadd{display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:8px;align-items:end;margin-top:10px}
+textarea.csv{width:100%;min-height:170px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre}
+.feerow{display:grid;grid-template-columns:auto 2fr 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.feerow input[type=text],.feerow input[type=number]{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:38px;width:100%}
+.feerow input[type=radio]{width:20px;height:20px;accent-color:var(--gold)}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#263041;border:1px solid #3d4a61;
+  padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99;max-width:92vw;text-align:center}
+#toast.show{opacity:1}
+#toast.err{background:#4a1d1d;border-color:#7d2c2c}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+
+@media (max-width:760px){
+  .stats{grid-template-columns:1fr 1fr}
+  .stat b{font-size:20px}
+  .hide-m{display:none}
+  .tools input{flex-basis:100%}
+  .tools select{flex:1 1 0;min-width:0;padding:8px 6px}
+  table.desk{display:none}
+  .mlist{display:block}
+  .fab{display:block}
+  input,select,textarea{font-size:16px !important}
+  dialog{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}
+  .grid{grid-template-columns:1fr 1fr}
+  .compadd{grid-template-columns:1fr 1fr}
+  .compadd .n,.compadd button{grid-column:1/-1}
+  .kbdhint{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>Card <span>Vault</span></h1>
+    <button class="btn" id="btnIO">Import / Export</button>
+    <button class="btn" id="btnSet" aria-label="Settings">Settings</button>
+    <button class="btn primary hide-m" id="btnAdd">+ Add card</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="samplebar" id="sampleBar" hidden>
+    <span id="sampleText"></span>
+    <button class="btn small" id="btnClearSamples">Clear samples</button>
+  </div>
+  <div class="syncbar" id="syncBar" hidden>
+    <span id="syncText"></span>
+    <a id="pubLink" target="_blank" rel="noopener" hidden>Public copy</a>
+    <a id="syncLink" target="_blank" rel="noopener">Open sheet</a>
+    <button class="btn small" id="btnSync">Sync now</button>
+  </div>
+</div>
+
+<div class="sticky">
+  <div class="wrap"><div class="tabs" id="tabs" role="tablist"></div></div>
+</div>
+
+<div class="wrap">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search player, team, card #, parallel…" aria-label="Search cards">
+    <select id="setSel" aria-label="Filter by set"></select>
+    <select id="sort" aria-label="Sort by">
+      <option value="newest">Sort: Newest</option>
+      <option value="player">Sort: Player</option>
+      <option value="raw">Sort: Raw value</option>
+      <option value="net10">Sort: Net PSA 10 profit</option>
+      <option value="cush9">Sort: PSA 9 cushion</option>
+      <option value="tier">Sort: Buyback tier</option>
+      <option value="num">Sort: Card #</option>
+      <option value="loc">Sort: Location</option>
+    </select>
+    <select id="feeSel" aria-label="Grading fee preset"></select>
+  </div>
+  <div class="viewinfo" id="viewinfo"></div>
+
+  <table class="desk">
+    <thead><tr>
+      <th></th>
+      <th data-sort="player">Card</th>
+      <th>Parallel</th>
+      <th data-sort="loc">Location</th>
+      <th data-sort="raw" class="num">Raw comp</th>
+      <th class="num">PSA 9</th>
+      <th class="num">PSA 10</th>
+      <th data-sort="net10" class="num" title="est PSA 10 − (raw + grading fee + shipping)">Net PSA 10</th>
+      <th data-sort="cush9" class="num" title="est PSA 9 − (raw + grading fee + shipping)">PSA 9 cushion</th>
+      <th data-sort="tier">Buyback</th>
+      <th>Status</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="mlist" id="mlist"></div>
+  <div id="clist" hidden></div>
+  <div class="empty" id="empty" hidden></div>
+  <p class="muted kbdhint" style="font-size:12px;margin-top:18px"><kbd>N</kbd> add card · <kbd>/</kbd> search · <kbd>Enter</kbd> save &amp; next · <kbd>Esc</kbd> close</p>
+</div>
+
+<button class="fab" id="fab" aria-label="Add card">+</button>
+
+<!-- Add / edit card -->
+<dialog id="cardDlg">
+  <form id="cardForm" autocomplete="off">
+    <div class="dhead"><h2 id="cardTitle">Add card</h2><button type="button" class="btn small" data-close>✕</button></div>
+    <div class="dbody">
+      <fieldset>
+        <legend>Stays set between cards</legend>
+        <div class="grid">
+          <label class="w2">Binder location<input name="binder_location" list="dlBinder" placeholder="Binder 1"></label>
+          <label>Box source<select name="box_source" id="selBox"></select></label>
+          <label>Year<input name="year" type="number" inputmode="numeric"></label>
+          <label class="w4">Set<input name="brand_set" list="dlSet"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Card</legend>
+        <div class="grid">
+          <label>Card #<input name="card_number" inputmode="text" enterkeyhint="next"></label>
+          <label class="w2">Player<input name="player" list="dlPlayer"></label>
+          <label>Type<select name="card_type" id="selType"></select></label>
+          <label class="w2">Team<input name="team" list="dlTeam"></label>
+          <label>Page / slot<input name="page_or_slot" placeholder="P3-S4"></label>
+          <label>Color<input name="color" list="dlColor" placeholder="Gold"></label>
+          <label>Pattern<input name="pattern" list="dlPattern" placeholder="Base"></label>
+          <label>Serial #<input name="serial_num" placeholder="12/99"></label>
+          <label>Print run<input name="print_run" type="number" inputmode="numeric" placeholder="auto"></label>
+          <label>Status<select name="status" id="selStatus"></select></label>
+        </div>
+        <div class="checks" style="margin-top:12px">
+          <label><input type="checkbox" name="buyback_eligible"> MVP buyback eligible</label>
+          <label><input type="checkbox" name="pregrade_pass"> Passes pre-grade review</label>
+          <span class="muted">Buyback tier: <b class="bb" id="tierOut">$40</b></span>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Value</legend>
+        <div class="grid">
+          <label>Raw comp $<input name="raw_comp" type="number" step="0.01" inputmode="decimal"></label>
+          <label>Est. PSA 9 $<input name="est_psa9" type="number" step="0.01" inputmode="decimal"></label>
+          <label>Est. PSA 10 $<input name="est_psa10" type="number" step="0.01" inputmode="decimal"></label>
+          <label>Last comp date<input name="last_comp_date" type="date"></label>
+        </div>
+        <div class="mathbox" id="mathBox"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Notes</legend>
+        <div class="grid">
+          <label class="w2">Condition (centering, surface, corners, edges)<textarea name="condition_notes"></textarea></label>
+          <label class="w2">Notes<textarea name="notes"></textarea></label>
+        </div>
+      </fieldset>
+      <div id="editOnly" hidden>
+        <fieldset>
+          <legend>Photos</legend>
+          <div class="photos">
+            <div class="photo"><img id="imgFront" alt="Front of card" hidden><label class="btn small" style="display:inline-block;color:var(--text)">Front photo<input type="file" accept="image/*" data-side="front" hidden></label></div>
+            <div class="photo"><img id="imgBack" alt="Back of card" hidden><label class="btn small" style="display:inline-block;color:var(--text)">Back photo<input type="file" accept="image/*" data-side="back" hidden></label></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Sold comp history</legend>
+          <div id="compList"></div>
+          <div class="compadd">
+            <label>Sold value $<input id="compVal" type="number" step="0.01" inputmode="decimal"></label>
+            <label>Date<input id="compDate" type="date"></label>
+            <label class="n">Source note<input id="compNote" placeholder="eBay sold, last 3 avg"></label>
+            <button type="button" class="btn" id="btnComp">Log comp</button>
+          </div>
+        </fieldset>
+      </div>
+    </div>
+    <div class="dfoot">
+      <button type="button" class="btn danger" id="btnDelete" hidden>Delete</button>
+      <span class="grow"></span>
+      <button type="button" class="btn" data-close>Done</button>
+      <button type="submit" class="btn primary" id="btnSave">Save &amp; next</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Import / export -->
+<dialog id="ioDlg">
+  <div class="dhead"><h2>Import / Export CSV</h2><button class="btn small" data-close>✕</button></div>
+  <div class="dbody">
+    <p class="muted" style="margin-top:0">Paste rows (with the header row) or pick a .csv file. Rows with an existing <code>id</code> update that card; rows without one are added. <code>buyback_tier</code> is recalculated.</p>
+    <label style="margin-bottom:10px;max-width:260px">Import as<select id="ioMode"><option value="cards">Cards I own</option><option value="checklist">A set checklist</option></select></label>
+    <textarea class="csv" id="csvText" spellcheck="false" placeholder="id,binder_location,page_or_slot,year,brand_set,card_number,player,…"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn primary" id="btnImport">Import rows</button>
+      <label class="btn" style="color:var(--text);display:inline-flex;align-items:center">Choose file<input type="file" id="csvFile" accept=".csv,.tsv,.txt,text/csv" hidden></label>
+      <button class="btn" id="btnHeader">Copy header row</button>
+      <a class="btn" href="/api/export.csv" style="text-decoration:none;display:inline-flex;align-items:center">Export all to CSV</a>
+    </div>
+    <p id="ioMsg" style="white-space:pre-wrap"></p>
+  </div>
+</dialog>
+
+<!-- Settings -->
+<dialog id="setDlg">
+  <form id="setForm">
+    <div class="dhead"><h2>Grading math settings</h2><button type="button" class="btn small" data-close>✕</button></div>
+    <div class="dbody">
+      <fieldset>
+        <legend>Grading fee presets (pick the one used in the table)</legend>
+        <div id="feeRows"></div>
+        <button type="button" class="btn small" id="btnAddFee">+ Add preset</button>
+      </fieldset>
+      <div class="grid">
+        <label class="w2">Shipping / supplies buffer $<input id="setShip" type="number" step="0.01" inputmode="decimal"></label>
+        <label class="w2">Big Hits: raw comp at least $<input id="setHit" type="number" step="1" inputmode="decimal"></label>
+      </div>
+      <fieldset style="margin-top:12px">
+        <legend>Gemini Google Sheet (cards Gemini logs show up here automatically)</legend>
+        <div class="grid">
+          <label class="w4">Sheet link<input id="setSheet" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
+          <label class="w2">Cards tab gid<input id="setGidCards" inputmode="numeric"></label>
+          <label class="w2">Checklists tab gid<input id="setGidList" inputmode="numeric"></label>
+        </div>
+      </fieldset>
+      <p class="muted">Net PSA 10 profit = est PSA 10 − (raw comp + grading fee + buffer).<br>PSA 9 cushion = est PSA 9 − (raw comp + grading fee + buffer).</p>
+    </div>
+    <div class="dfoot"><span class="grow"></span><button type="submit" class="btn primary">Save settings</button></div>
+  </form>
+</dialog>
+
+<datalist id="dlBinder"></datalist><datalist id="dlTeam"></datalist><datalist id="dlPlayer"></datalist>
+<datalist id="dlSet"></datalist><datalist id="dlColor"></datalist><datalist id="dlPattern"></datalist>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => n == null ? '—' : (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString(undefined, {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2});
+const signed = n => n == null ? '—' : (n >= 0 ? '+' : '') + money(n);
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const mobile = matchMedia('(max-width:760px)');
+
+const PATTERNS = ['Base','Refractor','X-Fractor','Prism','RayWave','Wave','Pulsar','Geometric','Lava'];
+const COLORS = ['Gold','Orange','Red','Blue','Green','Purple','Pink','Black','Aqua','Teal','Sepia','Negative','Superfractor'];
+const BINDERS = ['Binder 1','Binder 2','Top-Loader Box','Graded Slab'];
+const STICKY = ['binder_location','box_source','year','brand_set'];
+const STATUS_CLASS = {'Hold':'s-hold','Buyback Watch':'s-buyback','Grade Watch':'s-grade','Sell Raw':'s-sell','House-Payoff PC':'s-pc','Sold':'s-sold'};
+
+const SETS = ['Topps Chrome Football','Topps Football','Panini Prizm Football','Panini Donruss Football'];
+const state = {cards: [], checklist: [], sync: null, settings: null, meta: null, tab: 'all', q: '', set: '', clFilter: 'all',
+  sort: {key: 'newest', dir: -1}, editing: null};
+const setKey = x => `${x.year}|${String(x.brand_set).trim().toLowerCase()}`;
+const setLabel = x => `${x.year} ${String(x.brand_set).trim()}`;
+const normNum = n => String(n ?? '').trim().replace(/^#/, '').toLowerCase();
+function allSets() {  // every set that has cards or a checklist, newest year first
+  const m = new Map();
+  for (const x of [...state.cards, ...state.checklist]) if (x.brand_set && !m.has(setKey(x))) m.set(setKey(x), setLabel(x));
+  return [...m].sort((a, b) => b[1].localeCompare(a[1], undefined, {numeric: true}));
+}
+
+let RO = false;  // true on the public read-only copy, which loads snapshot.json instead of the API
+async function loadSnapshot() {
+  const r = await fetch('snapshot.json', {cache: 'no-store'});
+  if (!r.ok) throw new Error('Could not load the collection');
+  return r.json();
+}
+function applySnapshot(s) {
+  Object.assign(state, {meta: s.meta, settings: s.settings, cards: s.cards, checklist: s.checklist, comps: s.comps || {}, snapshotAt: s.generated_at});
+}
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
+  return r.json();
+}
+const sendJSON = (method, body) => ({method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+let toastTimer;
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', err ? 4500 : 2200);
+}
+const fail = e => toast(e.message || 'Something went wrong', true);
+
+/* ---------- math ---------- */
+const activeFee = () => state.settings.fees[state.settings.active_fee] || state.settings.fees[0];
+function gradeMath(c, feePrice = activeFee().price) {
+  const cost = (c.raw_comp || 0) + feePrice + state.settings.shipping;
+  return {net10: c.est_psa10 == null ? null : c.est_psa10 - cost, cush9: c.est_psa9 == null ? null : c.est_psa9 - cost};
+}
+function tierFor(pattern, color, printRun) {
+  if (printRun) return printRun <= 9 ? 1000 : printRun <= 99 ? 400 : 200;
+  const p = (pattern || '').trim().toLowerCase(), c = (color || '').trim().toLowerCase();
+  return (p && p !== 'base') || (c && !['base','none','n/a'].includes(c)) ? 80 : 40;
+}
+
+/* ---------- views ---------- */
+const live = c => c.status !== 'Sold';
+const TABS = [
+  {id: 'all', label: 'All Cards', filter: () => true, empty: 'No cards yet. Tap + to log your first card.'},
+  {id: 'binder', label: 'Binder View', filter: () => true, empty: 'No cards yet.'},
+  {id: 'buyback', label: 'MVP Buyback Watch', filter: c => live(c) && (c.buyback_eligible || c.status === 'Buyback Watch'),
+    empty: 'Nothing on buyback watch. Tick "MVP buyback eligible" on a card or set its status to Buyback Watch.'},
+  {id: 'grade', label: 'Grade Watch', filter: c => live(c) && (c.status === 'Grade Watch' || c.pregrade_pass),
+    empty: 'Nothing to grade yet. Set a card\'s status to Grade Watch or tick "Passes pre-grade review".'},
+  {id: 'hits', label: 'Big Hits / House-Payoff PC',
+    filter: c => c.status === 'House-Payoff PC' || (live(c) && (c.raw_comp || 0) >= state.settings.big_hit_threshold),
+    empty: 'No big hits yet. Cards show here when marked House-Payoff PC or when the raw comp reaches your Big Hits threshold.'},
+  {id: 'checklist', label: 'Checklists', filter: () => true, noCount: true, empty: ''},
+];
+const SORTS = {
+  newest: {get: c => c.id, dir: -1}, player: {get: c => c.player.toLowerCase(), dir: 1},
+  raw: {get: c => c.raw_comp, dir: -1}, net10: {get: c => gradeMath(c).net10, dir: -1},
+  cush9: {get: c => gradeMath(c).cush9, dir: -1}, tier: {get: c => c.buyback_tier, dir: -1},
+  num: {get: c => c.card_number, dir: 1}, loc: {get: c => (c.binder_location + ' ' + c.page_or_slot).toLowerCase(), dir: 1},
+};
+function compare(a, b, dir) {
+  const ea = a == null || a === '', eb = b == null || b === '';
+  if (ea || eb) return ea - eb;  // blanks always last
+  return dir * (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, {numeric: true}));
+}
+function visibleCards() {
+  const tab = TABS.find(t => t.id === state.tab);
+  const q = state.q.trim().toLowerCase();
+  let list = state.cards.filter(tab.filter);
+  if (state.set) list = list.filter(c => setKey(c) === state.set);
+  if (q) list = list.filter(c => [c.player, c.team, c.card_number, c.color, c.pattern, c.serial_num, c.binder_location,
+    c.page_or_slot, c.notes, c.status, c.card_type, c.box_source].join(' ').toLowerCase().includes(q));
+  const s = SORTS[state.sort.key];
+  return list.sort((a, b) => compare(s.get(a), s.get(b), state.sort.dir) || b.id - a.id);
+}
+function parallel(c) {
+  const parts = [c.color, c.pattern && (c.pattern !== 'Base' || !c.color) ? c.pattern : ''].filter(Boolean).join(' ');
+  return parts + (c.serial_num ? ` · ${c.serial_num}` : c.print_run ? ` · /${c.print_run}` : '');
+}
+const imgSrc = p => p && p.startsWith('images/') ? p : '';
+function thumb(c) {
+  const src = imgSrc(c.front_image_path);
+  return src ? `<img class="thumb" loading="lazy" src="${esc(src)}" alt="">` : `<span class="thumb none"></span>`;
+}
+function tags(c) {
+  return (c.card_type === 'Rookie' ? '<span class="tag rc">RC</span>' : c.card_type === 'Auto' ? '<span class="tag auto">AUTO</span>'
+    : c.card_type === 'Insert' ? '<span class="tag">INSERT</span>' : '') + (c.is_sample ? '<span class="tag sample">SAMPLE</span>' : '');
+}
+const cls = n => n == null ? 'muted' : n >= 0 ? 'pos' : 'neg';
+const statusChip = c => `<span class="chip ${STATUS_CLASS[c.status] || 's-hold'}">${esc(c.status)}</span>`;
+
+function rowHTML(c) {
+  const m = gradeMath(c);
+  return `<tr class="row" data-id="${c.id}" tabindex="0">
+    <td>${thumb(c)}</td>
+    <td><b>${esc(c.player || '(no name)')}</b>${tags(c)}<div class="sub">#${esc(c.card_number || '—')} · ${esc(c.team)}</div></td>
+    <td>${esc(parallel(c))}<div class="sub">${esc(c.box_source)}</div></td>
+    <td>${esc(c.binder_location)}<div class="sub">${esc(c.page_or_slot)}</div></td>
+    <td class="num"><b>${money(c.raw_comp)}</b><div class="sub">${esc(c.last_comp_date)}</div></td>
+    <td class="num">${money(c.est_psa9)}</td>
+    <td class="num">${money(c.est_psa10)}</td>
+    <td class="num ${cls(m.net10)}"><b>${signed(m.net10)}</b></td>
+    <td class="num ${cls(m.cush9)}">${signed(m.cush9)}</td>
+    <td>${c.buyback_eligible ? `<span class="bb">${money(c.buyback_tier)}</span>` : '<span class="muted">—</span>'}</td>
+    <td>${statusChip(c)}${c.pregrade_pass ? ' <span class="ok" title="Passes pre-grade review">✓</span>' : ''}</td>
+  </tr>`;
+}
+function cardHTML(c) {
+  const m = gradeMath(c);
+  const loc = [c.binder_location, c.page_or_slot].filter(Boolean).join(' · ');
+  return `<button class="mcard" data-id="${c.id}">
+    ${imgSrc(c.front_image_path) ? thumb(c) : ''}
+    <span class="mc-main">
+      <span class="mc-name">${esc(c.player || '(no name)')}</span>${tags(c)}
+      <span class="sub" style="display:block">#${esc(c.card_number || '—')} · ${esc(c.team)}</span>
+      <span class="sub" style="display:block">${esc(parallel(c))}${loc ? ' · ' + esc(loc) : ''}</span>
+      <span class="mc-chips">${statusChip(c)}
+        ${c.buyback_eligible ? `<span class="chip s-buyback">Buyback ${money(c.buyback_tier)}</span>` : ''}
+        ${c.pregrade_pass ? '<span class="chip" style="color:var(--green);border-color:#1f5a2c">Pre-grade ✓</span>' : ''}</span>
+    </span>
+    <span class="mc-val"><b>${money(c.raw_comp)}</b>
+      ${m.net10 != null ? `<small class="${cls(m.net10)}">PSA 10 ${signed(m.net10)}</small>` : ''}
+      ${m.cush9 != null ? `<small class="${cls(m.cush9)}">PSA 9 ${signed(m.cush9)}</small>` : ''}</span>
+  </button>`;
+}
+
+function render() {
+  const s = state.settings, cards = state.cards, liveCards = cards.filter(live);
+  const sum = (list, f) => list.reduce((t, c) => t + (f(c) || 0), 0);
+  const bb = cards.filter(TABS[2].filter);
+  $('#stats').innerHTML = `
+    <button class="stat" data-go="all"><b>${cards.length}</b><small>Cards logged</small></button>
+    <button class="stat gold" data-go="all" data-sort="raw"><b>${money(Math.round(sum(liveCards, c => c.raw_comp)))}</b><small>Est. raw total</small></button>
+    <button class="stat" data-go="buyback"><b>${money(sum(bb, c => c.buyback_tier))}</b><small>Buyback watch · ${bb.length} card${bb.length === 1 ? '' : 's'}</small></button>
+    <button class="stat" data-go="grade"><b>${liveCards.filter(c => c.pregrade_pass).length}</b><small>Pass pre-grade review</small></button>`;
+
+  const samples = cards.filter(c => c.is_sample).length;
+  $('#sampleBar').hidden = !samples;
+  $('#sampleText').textContent = `${samples} sample card${samples === 1 ? '' : 's'} loaded (made-up values) — clear them when you're ready to log your own.`;
+
+  $('#tabs').innerHTML = TABS.map(t => `<button class="tab" role="tab" data-tab="${t.id}" aria-selected="${t.id === state.tab}">${t.label}${t.noCount ? '' : `<i>${cards.filter(t.filter).length}</i>`}</button>`).join('');
+  $('#sort').value = state.sort.key;
+  $('#feeSel').innerHTML = s.fees.map((f, i) => `<option value="${i}" ${i === s.active_fee ? 'selected' : ''}>Grading: ${esc(f.name)} ${money(f.price)} + ${money(s.shipping)}</option>`).join('');
+
+  const sets = allSets(), onList = state.tab === 'checklist';
+  if (onList && !state.set) state.set = (sets.find(([k]) => state.checklist.some(x => setKey(x) === k)) || sets[0] || [''])[0];
+  $('#setSel').innerHTML = (onList ? '' : '<option value="">All sets</option>') +
+    sets.map(([k, label]) => `<option value="${esc(k)}" ${k === state.set ? 'selected' : ''}>${esc(label)}</option>`).join('');
+  $('#sort').hidden = $('#feeSel').hidden = onList;
+  renderSync();
+  $('.desk').hidden = $('#mlist').hidden = $('#viewinfo').hidden = onList;
+  $('#clist').hidden = !onList;
+  fillLists();
+  if (onList) { $('#empty').hidden = true; renderChecklist(); return; }
+
+  const list = visibleCards();
+  $('#viewinfo').textContent = `${list.length} card${list.length === 1 ? '' : 's'} · ${money(sum(list, c => c.raw_comp))} raw` +
+    (state.tab === 'buyback' ? ` · ${money(sum(list, c => c.buyback_tier))} buyback value` : '') +
+    (state.tab === 'grade' ? ` · sorted by Net PSA 10 at ${activeFee().name}` : '');
+  const empty = $('#empty');
+  empty.hidden = list.length > 0;
+  empty.textContent = state.q && cards.length ? 'No cards match that search.' : TABS.find(t => t.id === state.tab).empty;
+
+  const item = mobile.matches ? cardHTML : rowHTML;
+  let html = '';
+  if (state.tab === 'binder') {
+    const groups = {};
+    for (const c of list) (groups[c.binder_location || 'Unassigned'] ||= []).push(c);
+    for (const name of Object.keys(groups).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}))) {
+      const g = groups[name].sort((a, b) => compare(a.page_or_slot, b.page_or_slot, 1) || a.id - b.id);
+      const info = `${g.length} card${g.length === 1 ? '' : 's'} · ${money(sum(g, c => c.raw_comp))} raw`;
+      html += mobile.matches ? `<div class="mgroup">${esc(name)}<span>${info}</span></div>` : `<tr class="group"><td colspan="11">${esc(name)}<span>${info}</span></td></tr>`;
+      html += g.map(item).join('');
+    }
+  } else html = list.map(item).join('');
+  $('#rows').innerHTML = mobile.matches ? '' : html;
+  $('#mlist').innerHTML = mobile.matches ? html : '';
+
+}
+function fillLists() {
+  const uniq = k => [...new Set([...state.cards, ...state.checklist].map(c => c[k]).filter(Boolean))];
+  const fill = (id, vals) => $(id).innerHTML = [...new Set(vals)].map(v => `<option value="${esc(v)}">`).join('');
+  fill('#dlBinder', [...BINDERS, ...uniq('binder_location')]); fill('#dlTeam', uniq('team')); fill('#dlPlayer', uniq('player'));
+  fill('#dlColor', [...COLORS, ...uniq('color')]); fill('#dlPattern', [...PATTERNS, ...uniq('pattern')]);
+  fill('#dlSet', [...SETS, ...uniq('brand_set')]);
+}
+function renderSync() {
+  const sy = state.sync, bar = $('#syncBar');
+  if (RO) {
+    bar.hidden = false; bar.className = 'syncbar';
+    $('#syncText').innerHTML = '<i class="dot"></i>Read-only copy · updated ' + esc(new Date(state.snapshotAt).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}));
+    return;
+  }
+  bar.hidden = !(sy && sy.sheet_url);
+  if (bar.hidden) return;
+  const pub = sy.publish || {};
+  $('#pubLink').hidden = !pub.url; if (pub.url) $('#pubLink').href = pub.url;
+  bar.className = 'syncbar' + (sy.ok === false ? ' bad' : '');
+  const when = sy.last_run ? new Date(sy.last_run).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : '';
+  $('#syncText').innerHTML = '<i class="dot"></i>' + esc(sy.ok === false ? sy.message
+    : pub.ok === false ? pub.message
+    : `Gemini sheet connected · checked ${when}` + (sy.last_change ? ` · last change: ${sy.last_change}` : ''));
+  if (pub.ok === false) bar.className = 'syncbar bad';
+  $('#syncLink').href = sy.sheet_url;
+}
+function renderChecklist() {
+  const box = $('#clist'), key = state.set, q = state.q.trim().toLowerCase();
+  const label = (allSets().find(([k]) => k === key) || ['', 'No sets yet'])[1];
+  const items = state.checklist.filter(x => setKey(x) === key)
+    .sort((a, b) => compare(a.card_number, b.card_number, 1));
+  const owned = {};
+  for (const c of state.cards) if (setKey(c) === key && c.status !== 'Sold') (owned[normNum(c.card_number)] ||= []).push(c);
+  const onList = new Set(items.map(x => normNum(x.card_number)));
+  const extras = Object.entries(owned).filter(([n]) => !onList.has(n)).flatMap(([, list]) => list);
+  const haveText = list => `<span class="ok">✓${list.length > 1 ? ' ×' + list.length : ''}</span><div class="sub">${esc([...new Set(list.map(parallel))].join(', '))}</div>`;
+  const match = x => !q || [x.card_number, x.player, x.team, x.subset].join(' ').toLowerCase().includes(q);
+  const row = x => { const mine = owned[normNum(x.card_number)];
+    return `<button class="clrow ${mine ? 'have' : 'need'}" ${mine ? `data-id="${mine[0].id}"` : 'disabled'}>
+      <span class="n">#${esc(x.card_number)}</span><span class="p"><b>${esc(x.player)}</b><span class="sub" style="display:block">${esc(x.team)}${x.subset && x.subset !== 'Base' ? ' · ' + esc(x.subset) : ''}</span></span>
+      <span class="h">${mine ? haveText(mine) : 'Need'}</span></button>`; };
+  const have = items.filter(x => owned[normNum(x.card_number)]).length;
+  let html;
+  if (!items.length) {
+    html = `<div class="clhead"><h3>${esc(label)}</h3><span class="muted">${key ? 'No checklist loaded for this set yet. Ask Gemini to add it to the Checklists tab of the sheet, or paste one under Import / Export → "A set checklist".' : 'Add a card or a checklist to get started.'}</span></div>`;
+  } else {
+    const subsets = [...new Set(items.map(x => x.subset || 'Base'))].map(sub => {
+      const part = items.filter(x => (x.subset || 'Base') === sub);
+      return `${esc(sub)} ${part.filter(x => owned[normNum(x.card_number)]).length}/${part.length}`; }).join(' · ');
+    const shown = items.filter(x => match(x) && (state.clFilter === 'all' || (state.clFilter === 'have') === !!owned[normNum(x.card_number)]));
+    html = `<div class="clhead"><h3>${esc(label)}</h3>
+      <b>${have} of ${items.length}</b> <span class="muted">· ${Math.round(have / items.length * 100)}% complete · need ${items.length - have}</span>
+      <div class="bar"><i style="width:${have / items.length * 100}%"></i></div><span class="sub">${subsets}</span>
+      <div class="clf">${[['all', 'All'], ['have', 'Have'], ['need', 'Need']].map(([v, t]) => `<button data-clf="${v}" aria-pressed="${state.clFilter === v}">${t}</button>`).join('')}</div></div>` +
+      (shown.length ? shown.map(row).join('') : '<div class="empty">Nothing matches.</div>');
+  }
+  const ex = extras.filter(c => match({card_number: c.card_number, player: c.player, team: c.team, subset: c.card_type}));
+  if (ex.length && state.clFilter !== 'need') html += `<div class="clsec">${items.length ? 'Also yours in this set' : 'Your cards in this set'}<span>${items.length ? 'inserts and cards not on the loaded checklist · ' : ''}${ex.length}</span></div>` +
+    ex.sort((a, b) => compare(a.card_number, b.card_number, 1)).map(c => `<button class="clrow have" data-id="${c.id}"><span class="n">#${esc(c.card_number)}</span>
+      <span class="p"><b>${esc(c.player)}</b><span class="sub" style="display:block">${esc(c.team)} · ${esc(c.card_type)}</span></span><span class="h">${haveText([c])}</span></button>`).join('');
+  box.innerHTML = html;
+}
+
+function setTab(id, sortKey) {
+  state.tab = id;
+  const key = sortKey || (id === 'grade' ? 'net10' : id === 'buyback' ? 'tier' : 'newest');
+  state.sort = {key, dir: SORTS[key].dir};
+  render();
+  const sel = $('.tab[aria-selected=true]');
+  sel.parentNode.scrollLeft = sel.offsetLeft - 40;  // keep the active tab in view on a phone
+}
+
+/* ---------- card dialog ---------- */
+const form = $('#cardForm'), F = form.elements;
+function formData() {
+  const d = {};
+  for (const el of form.querySelectorAll('[name]')) d[el.name] = el.type === 'checkbox' ? el.checked : el.value.trim();
+  return d;
+}
+function updateMath() {
+  const d = formData(), num = v => v === '' ? null : Number(v);
+  const c = {raw_comp: num(d.raw_comp), est_psa9: num(d.est_psa9), est_psa10: num(d.est_psa10)};
+  $('#tierOut').textContent = money(tierFor(d.pattern, d.color, Number(d.print_run) || 0));
+  if (c.est_psa9 == null && c.est_psa10 == null) {
+    $('#mathBox').innerHTML = '<span class="muted">Enter PSA 9 / PSA 10 estimates to see grading net math.</span>'; return;
+  }
+  const s = state.settings;
+  $('#mathBox').innerHTML = `<table><tr><th>Grading tier (+ ${money(s.shipping)} buffer)</th><th class="num">Net PSA 10</th><th class="num">PSA 9 cushion</th></tr>` +
+    s.fees.map(f => { const m = gradeMath(c, f.price);
+      return `<tr><td>${esc(f.name)} ${money(f.price)}</td><td class="num ${cls(m.net10)}"><b>${signed(m.net10)}</b></td><td class="num ${cls(m.cush9)}">${signed(m.cush9)}</td></tr>`; }).join('') + '</table>';
+}
+function fillForm(c) {
+  for (const el of form.querySelectorAll('[name]')) {
+    if (el.type === 'checkbox') el.checked = !!c[el.name]; else el.value = c[el.name] ?? '';
+  }
+  updateMath();
+}
+function blankCard() {
+  let sticky = {}; try { sticky = JSON.parse(localStorage.getItem('cv_sticky') || '{}'); } catch {}
+  return {year: 2026, brand_set: 'Topps Chrome Football', box_source: 'Mega', binder_location: 'Binder 1',
+    card_type: 'Base', pattern: '', status: 'Hold', ...sticky};
+}
+function openAdd() {
+  if (RO) return;
+  state.editing = null;
+  $('#cardTitle').textContent = 'Add card';
+  $('#btnSave').innerHTML = 'Save &amp; next';
+  $('#btnDelete').hidden = true; $('#editOnly').hidden = true;
+  fillForm(blankCard());
+  $('#cardDlg').showModal();
+  F.card_number.focus();
+}
+function setPhoto(id, path) { const img = $(id), src = imgSrc(path); img.hidden = !src; if (src) img.src = src; }
+async function openEdit(id) {
+  const c = state.cards.find(x => x.id === id); if (!c) return;
+  state.editing = id;
+  $('#cardTitle').textContent = `${c.player || 'Card'} #${c.card_number}`;
+  $('#btnSave').textContent = 'Save';
+  $('#btnDelete').hidden = false; $('#editOnly').hidden = false;
+  fillForm(c);
+  if (RO) form.querySelectorAll('[name]').forEach(el => el.disabled = true);
+  setPhoto('#imgFront', c.front_image_path); setPhoto('#imgBack', c.back_image_path);
+  $('#compVal').value = ''; $('#compNote').value = ''; $('#compDate').value = today();
+  $('#compList').innerHTML = '<span class="muted">Loading…</span>';
+  $('#cardDlg').showModal();
+  loadComps(id);
+}
+async function loadComps(id) {
+  try {
+    const comps = RO ? (state.comps[id] || []) : await api(`/api/cards/${id}/comps`);
+    if (state.editing !== id) return;
+    $('#compList').innerHTML = comps.length ? comps.map((h, i) => {
+      const prev = comps[i + 1], delta = prev ? h.raw_comp - prev.raw_comp : null;
+      return `<div class="comprow"><span class="d">${esc(h.checked_date)}</span><span class="v"><b>${money(h.raw_comp)}</b></span>
+        <span class="v ${cls(delta)}">${delta ? signed(delta) : ''}</span><span class="n">${esc(h.source_note)}</span>
+        <button type="button" data-comp="${h.id}" aria-label="Delete this comp">✕</button></div>`; }).join('')
+      : '<span class="muted">No comps logged yet.</span>';
+  } catch (e) { fail(e); }
+}
+function replaceCard(c) {
+  const i = state.cards.findIndex(x => x.id === c.id);
+  if (i >= 0) state.cards[i] = c; else state.cards.unshift(c);
+}
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = formData();
+  if (!d.player && !d.card_number) { toast('Enter a player or card number', true); F.player.focus(); return; }
+  try {
+    if (state.editing) {
+      replaceCard(await api(`/api/cards/${state.editing}`, sendJSON('PUT', d)));
+      $('#cardDlg').close(); toast('Saved');
+    } else {
+      const c = await api('/api/cards', sendJSON('POST', d));
+      state.cards.unshift(c);
+      localStorage.setItem('cv_sticky', JSON.stringify(Object.fromEntries(STICKY.map(k => [k, d[k]]))));
+      toast(`Added ${c.player || '#' + c.card_number}`);
+      fillForm(blankCard());
+      F.card_number.focus();
+    }
+    render();
+  } catch (err) { fail(err); }
+});
+form.addEventListener('input', e => {
+  if (e.target.name === 'serial_num') { const m = e.target.value.match(/\/\s*(\d+)/); F.print_run.value = m ? m[1] : ''; }
+  updateMath();
+});
+form.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.closest('.compadd')) { e.preventDefault(); $('#btnComp').click(); }
+  else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); }
+});
+$('#btnDelete').onclick = async () => {
+  const c = state.cards.find(x => x.id === state.editing);
+  if (!c || !confirm(`Delete ${c.player || 'this card'} #${c.card_number}? This also removes its comp history and photos.`)) return;
+  try {
+    await api(`/api/cards/${c.id}`, {method: 'DELETE'});
+    state.cards = state.cards.filter(x => x.id !== c.id);
+    $('#cardDlg').close(); render(); toast('Deleted');
+  } catch (e) { fail(e); }
+};
+$('#btnComp').onclick = async () => {
+  const id = state.editing, val = $('#compVal').value;
+  if (!val) { $('#compVal').focus(); return; }
+  try {
+    const c = await api(`/api/cards/${id}/comps`, sendJSON('POST', {raw_comp: val, checked_date: $('#compDate').value, source_note: $('#compNote').value}));
+    replaceCard(c);
+    F.raw_comp.value = c.raw_comp ?? ''; F.last_comp_date.value = c.last_comp_date;
+    $('#compVal').value = ''; $('#compNote').value = '';
+    updateMath(); render(); loadComps(id); toast('Comp logged');
+  } catch (e) { fail(e); }
+};
+$('#compList').onclick = async e => {
+  const b = e.target.closest('[data-comp]'); if (!b) return;
+  try { await api(`/api/comps/${b.dataset.comp}`, {method: 'DELETE'}); loadComps(state.editing); } catch (err) { fail(err); }
+};
+async function shrink(file) {  // phone photos are huge; cap the long edge at 1600px
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    return await new Promise(res => cv.toBlob(b => res(b || file), 'image/jpeg', 0.85));
+  } catch { return file; }
+}
+$$('input[data-side]').forEach(inp => inp.onchange = async () => {
+  const file = inp.files[0]; inp.value = ''; if (!file || !state.editing) return;
+  try {
+    toast('Uploading photo…');
+    const blob = await shrink(file);
+    const c = await api(`/api/cards/${state.editing}/image/${inp.dataset.side}`, {method: 'POST', headers: {'Content-Type': blob.type}, body: blob});
+    replaceCard(c); setPhoto('#imgFront', c.front_image_path); setPhoto('#imgBack', c.back_image_path);
+    render(); toast('Photo saved');
+  } catch (e) { fail(e); }
+});
+
+/* ---------- import / export ---------- */
+$('#btnIO').onclick = () => { $('#ioMsg').textContent = ''; $('#ioDlg').showModal(); };
+$('#csvFile').onchange = async e => { const f = e.target.files[0]; if (f) $('#csvText').value = await f.text(); e.target.value = ''; };
+$('#btnHeader').onclick = async () => {
+  const h = ($('#ioMode').value === 'checklist' ? ['year','brand_set','subset','card_number','player','team'] : state.meta.csv_columns).join(',');
+  try { await navigator.clipboard.writeText(h); toast('Header row copied'); } catch { $('#csvText').value = h + '\n'; }
+};
+$('#btnImport').onclick = async () => {
+  const text = $('#csvText').value;
+  if (!text.trim()) { $('#ioMsg').textContent = 'Paste some rows or choose a file first.'; return; }
+  try {
+    const r = await api($('#ioMode').value === 'checklist' ? '/api/checklist/import' : '/api/import', {method: 'POST', headers: {'Content-Type': 'text/csv'}, body: text});
+    let msg = `Added ${r.added}, updated ${r.updated}.`;
+    if (r.skipped.length) msg += `\nSkipped ${r.skipped.length}: ${r.skipped.join('; ')}`;
+    if (r.unknown_columns.length) msg += `\nIgnored unknown columns: ${r.unknown_columns.join(', ')}`;
+    $('#ioMsg').textContent = msg;
+    if (r.added || r.updated) $('#csvText').value = '';
+    await reload();
+  } catch (e) { $('#ioMsg').textContent = 'Import failed: ' + e.message; }
+};
+
+/* ---------- settings ---------- */
+function feeRow(f, i, active) {
+  return `<div class="feerow"><input type="radio" name="activeFee" value="${i}" ${i === active ? 'checked' : ''} aria-label="Use this preset">
+    <input type="text" value="${esc(f.name)}" placeholder="Name" aria-label="Preset name">
+    <input type="number" step="0.01" inputmode="decimal" value="${f.price}" placeholder="Fee" aria-label="Fee">
+    <button type="button" class="btn small" data-rm aria-label="Remove preset">✕</button></div>`;
+}
+$('#btnSet').onclick = () => {
+  const s = state.settings;
+  $('#feeRows').innerHTML = s.fees.map((f, i) => feeRow(f, i, s.active_fee)).join('');
+  $('#setShip').value = s.shipping; $('#setHit').value = s.big_hit_threshold;
+  const cfg = (state.sync && state.sync.config) || {};
+  $('#setSheet').value = (state.sync && state.sync.sheet_url) || ''; $('#setGidCards').value = cfg.cards_gid ?? ''; $('#setGidList').value = cfg.checklist_gid ?? '';
+  $('#setDlg').showModal();
+};
+$('#btnAddFee').onclick = () => $('#feeRows').insertAdjacentHTML('beforeend', feeRow({name: '', price: ''}, $$('.feerow').length, -1));
+$('#feeRows').onclick = e => { if (e.target.closest('[data-rm]')) e.target.closest('.feerow').remove(); };
+$('#setForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const rows = $$('.feerow').map(r => ({name: r.children[1].value.trim(), price: r.children[2].value, on: r.children[0].checked}))
+    .filter(r => r.name && r.price !== '');
+  try {
+    state.settings = await api('/api/settings', sendJSON('PUT', {fees: rows, active_fee: Math.max(0, rows.findIndex(r => r.on)),
+      shipping: $('#setShip').value, big_hit_threshold: $('#setHit').value}));
+    const cfg = (state.sync && state.sync.config) || {}, want = {sheet: $('#setSheet').value.trim(), cards_gid: $('#setGidCards').value.trim(), checklist_gid: $('#setGidList').value.trim()};
+    if (want.sheet !== ((state.sync && state.sync.sheet_url) || '') || want.cards_gid !== String(cfg.cards_gid ?? '') || want.checklist_gid !== String(cfg.checklist_gid ?? '')) {
+      state.sync = await api('/api/sync/config', sendJSON('PUT', want)); await reload();
+    }
+    $('#setDlg').close(); render(); toast('Settings saved');
+  } catch (err) { fail(err); }
+});
+$('#feeSel').onchange = async e => {
+  if (RO) { state.settings.active_fee = Number(e.target.value); render(); return; }
+  try { state.settings = await api('/api/settings', sendJSON('PUT', {...state.settings, active_fee: Number(e.target.value)})); render(); } catch (err) { fail(err); }
+};
+
+/* ---------- sheet sync ---------- */
+async function reload() {
+  [state.cards, state.checklist] = await Promise.all([api('/api/cards'), api('/api/checklist')]);
+  render();
+}
+async function pollSync() {  // picks up cards Gemini added to the sheet, and edits made on another device
+  try {
+    if (RO) { if (Date.now() - (state.snapAt || 0) < 120000) return; state.snapAt = Date.now(); const s = await loadSnapshot(); if (s.generated_at !== state.snapshotAt) { applySnapshot(s); render(); } return; }
+    const sy = await api('/api/sync'), changed = !state.sync || sy.version !== state.sync.version;
+    state.sync = sy;
+    if (changed) await reload(); else renderSync();
+  } catch {}
+}
+setInterval(() => { if (!document.hidden) pollSync(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollSync(); });
+$('#btnSync').onclick = async () => {
+  try { toast('Checking the sheet…'); state.sync = await api('/api/sync/run', {method: 'POST'}); await reload(); toast(state.sync.ok === false ? state.sync.message : 'Up to date', state.sync.ok === false); }
+  catch (e) { fail(e); }
+};
+$('#setSel').onchange = e => { state.set = e.target.value; render(); };
+$('#clist').onclick = e => {
+  const f = e.target.closest('[data-clf]'); if (f) { state.clFilter = f.dataset.clf; render(); return; }
+  openFrom(e);
+};
+
+/* ---------- wiring ---------- */
+$('#btnAdd').onclick = $('#fab').onclick = openAdd;
+$('#tabs').onclick = e => { const t = e.target.closest('[data-tab]'); if (t) setTab(t.dataset.tab); };
+$('#stats').onclick = e => { const t = e.target.closest('[data-go]'); if (t) setTab(t.dataset.go, t.dataset.sort); };
+$('#q').oninput = e => { state.q = e.target.value; render(); };
+$('#sort').onchange = e => { state.sort = {key: e.target.value, dir: SORTS[e.target.value].dir}; render(); };
+$('thead').onclick = e => {
+  const th = e.target.closest('[data-sort]'); if (!th) return;
+  const key = th.dataset.sort;
+  state.sort = {key, dir: state.sort.key === key ? -state.sort.dir : SORTS[key].dir}; render();
+};
+const openFrom = e => { const el = e.target.closest('[data-id]'); if (el) openEdit(Number(el.dataset.id)); };
+$('#rows').onclick = $('#mlist').onclick = openFrom;
+$('#rows').onkeydown = e => { if (e.key === 'Enter') openFrom(e); };
+$('#btnClearSamples').onclick = async () => {
+  try { const r = await api('/api/samples', {method: 'DELETE'}); state.cards = state.cards.filter(c => !c.is_sample); render(); toast(`Cleared ${r.removed} sample cards`); }
+  catch (e) { fail(e); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-close]'); if (b) b.closest('dialog').close(); });
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openAdd(); }
+  if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+});
+mobile.addEventListener('change', render);
+
+(async function init() {
+  try {
+    try {
+      [state.meta, state.settings, state.cards, state.checklist, state.sync] = await Promise.all([api('/api/meta'), api('/api/settings'),
+        api('/api/cards'), api('/api/checklist'), api('/api/sync')]);
+    } catch (e) {  // no backend here: this is the public copy
+      applySnapshot(await loadSnapshot()); RO = true; document.body.classList.add('ro');
+    }
+    const opts = list => list.map(v => `<option>${esc(v)}</option>`).join('');
+    $('#selType').innerHTML = opts(state.meta.card_types);
+    $('#selBox').innerHTML = opts(state.meta.box_sources);
+    $('#selStatus').innerHTML = opts(state.meta.statuses);
+    render();
+  } catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>
