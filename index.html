@@ -50,7 +50,7 @@ button{cursor:pointer}
 .syncbar.bad .dot{background:var(--red)} .syncbar.bad span{color:#f5a3a0}
 .syncbar a{color:var(--blue)}
 .ro #btnAdd,.ro #fab,.ro #btnIO,.ro #btnSet,.ro #btnSync,.ro #syncLink,.ro #pubLink,.ro #btnClearSamples,.ro #btnSave,.ro #btnDelete,
-.ro .compadd,.ro .photo label,.ro [data-comp],.ro .kbdhint{display:none !important}
+.ro #editWrap,.ro .compadd,.ro .photo label,.ro [data-comp],.ro .kbdhint{display:none !important}
 /* checklist */
 .clhead{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .clhead h3{margin:0 0 2px;font-size:16px}
@@ -161,7 +161,36 @@ textarea.csv{width:100%;min-height:170px;background:var(--panel);border:1px soli
 #toast.err{background:#4a1d1d;border-color:#7d2c2c}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
 
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pgrid figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;min-width:0}
+.pgrid canvas{width:100%;height:auto;border-radius:5px;display:block}
+.pgrid figcaption{font-size:12px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgrid figure.none{opacity:.4}
+.looks button{color:var(--blue);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+.ro #btnPage{display:none !important}
+/* overview + card summary */
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;padding-top:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.panel h3{margin:0 0 2px;font-size:15px} .panel>p{margin:0 0 8px;color:var(--muted);font-size:12.5px}
+.hrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid #1f2630;padding:8px 0;min-height:42px}
+.hrow:hover{background:#ffffff08} .hrow .p{flex:1;min-width:0} .hrow .p b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.hrow .v{flex:none;text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+.hrow .v small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.split{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--panel2);margin:8px 0}
+.split i{display:block;height:100%;background:var(--green)} .split i+i{background:var(--gold)}
+.more{color:var(--blue);background:none;border:0;padding:8px 0 0;font-size:13px}
+.sum{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.sum-top{display:flex;gap:12px;align-items:flex-start}
+.sum-val{font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.sum-top>div:first-child{flex:1;min-width:0}
+.sum-loc{flex:none;max-width:42%;text-align:right} .sum-loc b{display:block;font-size:16px} .sum-loc small{color:var(--muted);font-size:11.5px}
+.sum-line{margin:10px 0 8px;font-size:14px}
+.sum dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px}
+.sum dt{color:var(--muted)} .sum dd{margin:0}
+details#editWrap>summary{cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;color:var(--blue);font-weight:600}
+details#editWrap[open]>summary{color:var(--muted)}
 @media (max-width:760px){
+  body:not([data-tab=home]) .stats{display:none}
   .stats{grid-template-columns:1fr 1fr}
   .stat b{font-size:20px}
   .hide-m{display:none}
@@ -208,6 +237,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   <div class="tools">
     <input id="q" type="search" placeholder="Search player, team, card #, parallel…" aria-label="Search cards">
     <select id="setSel" aria-label="Filter by set"></select>
+    <select id="showSel" aria-label="Show">
+      <option value="all">Show: Everything</option>
+      <option value="est">Show: Estimated values</option>
+      <option value="real">Show: Real sold values</option>
+      <option value="none">Show: No value yet</option>
+      <option value="numbered">Show: Numbered cards</option>
+      <option value="dups">Show: Duplicates</option>
+      <option value="rookies">Show: Rookies</option>
+      <option value="inserts">Show: Inserts &amp; autos</option>
+    </select>
     <select id="sort" aria-label="Sort by">
       <option value="newest">Sort: Newest</option>
       <option value="player">Sort: Player</option>
@@ -240,6 +279,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     <tbody id="rows"></tbody>
   </table>
   <div class="mlist" id="mlist"></div>
+  <div id="home" hidden></div>
   <div id="clist" hidden></div>
   <div class="empty" id="empty" hidden></div>
   <p class="muted kbdhint" style="font-size:12px;margin-top:18px"><kbd>N</kbd> add card · <kbd>/</kbd> search · <kbd>Enter</kbd> save &amp; next · <kbd>Esc</kbd> close</p>
@@ -253,7 +293,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     <div class="dhead"><h2 id="cardTitle">Add card</h2><button type="button" class="btn small" data-close>✕</button></div>
     <div class="dbody">
       <div class="hero" id="hero" hidden><img id="imgFront" alt="Front of card" hidden><img id="imgBack" alt="Back of card" hidden></div>
+      <div id="sumBox" hidden></div>
       <div class="looks" id="looks" hidden></div>
+      <details id="editWrap" open><summary>Edit details</summary>
       <fieldset>
         <legend>Stays set between cards</legend>
         <div class="grid">
@@ -302,6 +344,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
           <label class="w2">Notes<textarea name="notes"></textarea></label>
         </div>
       </fieldset>
+      </details>
       <div id="editOnly" hidden>
         <fieldset>
           <legend>Photos</legend>
@@ -330,6 +373,21 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     </div>
   </form>
 </dialog>
+
+<!-- Binder page photo: one picture of a 9-pocket page, split into a photo per card -->
+<dialog id="pageDlg">
+  <div class="dhead"><h2 id="pageTitle">Page photo</h2><button class="btn small" data-close>✕</button></div>
+  <div class="dbody">
+    <p class="muted" style="margin-top:0">Take one photo of the whole binder page, filling the frame. The app cuts it into the 9 pockets and saves a picture to each card on this page. Check the names match before saving.</p>
+    <div class="grid" style="margin-bottom:10px">
+      <label class="w2">This photo shows<select id="pageSide"><option value="front">Fronts of the cards</option><option value="back">Backs of the cards (page flipped)</option></select></label>
+      <label class="w2">Trim the edges <span id="pageTrimOut"></span><input id="pageTrim" type="range" min="0" max="15" step="0.5" value="2"></label>
+    </div>
+    <div id="pageGrid" class="pgrid"></div>
+  </div>
+  <div class="dfoot"><span class="muted" id="pageMsg" style="flex:1"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="btnPageSave">Save photos</button></div>
+</dialog>
+<input type="file" id="pageFile" accept="image/*" hidden>
 
 <!-- Import / export -->
 <dialog id="ioDlg">
@@ -396,7 +454,7 @@ const STICKY = ['binder_location','box_source','year','brand_set'];
 const STATUS_CLASS = {'Hold':'s-hold','Buyback Watch':'s-buyback','Grade Watch':'s-grade','Sell Raw':'s-sell','House-Payoff PC':'s-pc','Sold':'s-sold'};
 
 const SETS = ['Topps Chrome Football','Topps Football','Panini Prizm Football','Panini Donruss Football'];
-const state = {cards: [], checklist: [], sync: null, settings: null, meta: null, tab: 'all', q: '', set: '', clFilter: 'all',
+const state = {cards: [], checklist: [], sync: null, settings: null, meta: null, tab: 'home', show: 'all', q: '', set: '', clFilter: 'all',
   sort: {key: 'newest', dir: -1}, editing: null};
 const setKey = x => `${x.year}|${String(x.brand_set).trim().toLowerCase()}`;
 const setLabel = x => `${x.year} ${String(x.brand_set).trim()}`;
@@ -563,11 +621,32 @@ function rarity(c) {  // [rank, label]; lower rank = rarer. Exact only for seria
   if (c.card_type === 'Insert') return [2e8 + 1, 'Insert'];
   return [2e8 + 2, 'Common base card'];
 }
+const dupKey = c => [c.year, c.brand_set, c.card_number, c.player, c.color, c.pattern].join('|').toLowerCase();
+const dupN = c => (state.dups && state.dups[dupKey(c)]) || 1;
+const tierOf = c => tierFor(c.pattern, c.color, Number(c.print_run) || 0);
+const SHOW = {
+  all: () => true, none: c => c.raw_comp == null, est: c => isEst(c), real: c => c.raw_comp != null && !isEst(c), numbered: c => !!c.print_run,
+  dups: c => dupN(c) > 1, rookies: c => c.card_type === 'Rookie', inserts: c => c.card_type === 'Insert' || c.card_type === 'Auto',
+};
+function mvpPayouts() {  // store credit per player if that player wins MVP
+  const by = {};
+  for (const c of state.cards) if (live(c) && inBuyback(c)) { const p = (by[c.player] ||= {player: c.player, n: 0, credit: 0}); p.n++; p.credit += tierOf(c); }
+  return Object.values(by).sort((a, b) => b.credit - a.credit || a.player.localeCompare(b.player));
+}
+function setProgress(key) {  // [have, total] against the loaded checklist
+  const items = state.checklist.filter(x => setKey(x) === key); if (!items.length) return null;
+  const mine = {};
+  for (const c of state.cards) if (setKey(c) === key && live(c)) (mine[normNum(c.card_number)] ||= []).push(c);
+  const have = items.filter(x => (mine[normNum(x.card_number)] || []).some(c => !(c.card_type === 'Insert' || c.card_type === 'Auto') ||
+    String(c.player).trim().toLowerCase() === String(x.player).trim().toLowerCase())).length;
+  return [have, items.length];
+}
 const TABS = [
+  {id: 'home', label: 'Overview', filter: () => true, noCount: true, empty: ''},
   {id: 'all', label: 'All Cards', filter: () => true, empty: 'No cards yet. Tap + to log your first card.'},
   {id: 'binder', label: 'Binder View', filter: () => true, empty: 'No cards yet.'},
-  {id: 'buyback', label: 'MVP Buyback Watch', filter: c => live(c) && inBuyback(c) && (c.buyback_eligible || c.status === 'Buyback Watch'),
-    empty: 'Nothing on buyback watch. Only 2026 Topps Chrome Football base cards and parallels qualify. Tick "MVP buyback eligible" on one or set its status to Buyback Watch.'},
+  {id: 'buyback', label: 'MVP Buyback', filter: c => live(c) && inBuyback(c),
+    empty: 'No eligible cards. Only 2026 Topps Chrome Football base cards and parallels qualify for the MVP buyback.'},
   {id: 'grade', label: 'Grade Watch', filter: c => live(c) && (c.status === 'Grade Watch' || c.pregrade_pass),
     empty: 'Nothing to grade yet. Set a card\'s status to Grade Watch or tick "Passes pre-grade review".'},
   {id: 'hits', label: 'Big Hits / House-Payoff PC',
@@ -578,7 +657,7 @@ const TABS = [
 const SORTS = {
   newest: {get: c => c.id, dir: -1}, player: {get: c => c.player.toLowerCase(), dir: 1},
   raw: {get: c => c.raw_comp, dir: -1}, net10: {get: c => gradeMath(c).net10, dir: -1},
-  cush9: {get: c => gradeMath(c).cush9, dir: -1}, tier: {get: c => c.buyback_tier, dir: -1},
+  cush9: {get: c => gradeMath(c).cush9, dir: -1}, tier: {get: c => inBuyback(c) ? tierOf(c) : null, dir: -1},
   rare: {get: c => rarity(c)[0], dir: 1},
   num: {get: c => c.card_number, dir: 1}, loc: {get: c => (c.binder_location + ' ' + c.page_or_slot).toLowerCase(), dir: 1},
 };
@@ -592,7 +671,8 @@ function visibleCards() {
   const q = state.q.trim().toLowerCase();
   let list = state.cards.filter(tab.filter);
   if (state.set) list = list.filter(c => setKey(c) === state.set);
-  if (q) list = list.filter(c => [c.player, c.team, c.card_number, c.color, c.pattern, c.serial_num, c.binder_location,
+  if (state.show !== 'all') list = list.filter(SHOW[state.show]);
+  if (q) list = list.filter(c => [c.year, c.brand_set, c.player, c.team, c.card_number, c.color, c.pattern, c.serial_num, c.binder_location,
     c.page_or_slot, c.notes, c.status, c.card_type, c.box_source].join(' ').toLowerCase().includes(q));
   const s = SORTS[state.sort.key];
   return list.sort((a, b) => compare(s.get(a), s.get(b), state.sort.dir) || b.id - a.id);
@@ -632,7 +712,7 @@ function rowHTML(c) {
   const m = gradeMath(c);
   return `<tr class="row" data-id="${c.id}" tabindex="0">
     <td>${thumb(c)}</td>
-    <td><b>${esc(c.player || '(no name)')}</b>${tags(c)}<div class="sub">#${esc(c.card_number || '—')}${c.team ? ' · ' + esc(c.team) : ''}</div></td>
+    <td><b>${esc(c.player || '(no name)')}</b>${tags(c)}${dupN(c) > 1 ? `<span class="tag">×${dupN(c)}</span>` : ''}<div class="sub">#${esc(c.card_number || '—')}${c.team ? ' · ' + esc(c.team) : ''}</div></td>
     <td>${esc(parallel(c))}<div class="sub">${esc(rarity(c)[1])}</div></td>
     <td>${esc(c.binder_location)}<div class="sub">${esc(c.page_or_slot)}</div></td>
     <td class="num"><b>${money(c.raw_comp)}</b>${estTag(c)}<div class="sub">${esc(c.last_comp_date)}</div></td>
@@ -640,7 +720,7 @@ function rowHTML(c) {
     <td class="num">${money(c.est_psa10)}</td>
     <td class="num ${cls(m.net10)}"><b>${signed(m.net10)}</b></td>
     <td class="num ${cls(m.cush9)}">${signed(m.cush9)}</td>
-    <td>${c.buyback_eligible ? `<span class="bb">${money(c.buyback_tier)}</span>` : '<span class="muted">—</span>'}</td>
+    <td>${inBuyback(c) ? `<span class="bb">${money(tierOf(c))}</span>` : '<span class="muted">—</span>'}</td>
     <td>${statusChip(c)}${c.pregrade_pass ? ' <span class="ok" title="Passes pre-grade review">✓</span>' : ''}</td>
   </tr>`;
 }
@@ -650,11 +730,11 @@ function cardHTML(c) {
   return `<button class="mcard" data-id="${c.id}">
     ${imgSrc(c.front_image_path) ? thumb(c) : ''}
     <span class="mc-main">
-      <span class="mc-name">${esc(c.player || '(no name)')}</span>${tags(c)}
+      <span class="mc-name">${esc(c.player || '(no name)')}</span>${tags(c)}${dupN(c) > 1 ? `<span class="tag">×${dupN(c)}</span>` : ''}
       <span class="sub" style="display:block">#${esc(c.card_number || '—')}${c.team ? ' · ' + esc(c.team) : ''}</span>
       <span class="sub" style="display:block">${esc(parallel(c))}${loc ? ' · ' + esc(loc) : ''}</span>
       <span class="mc-chips">${statusChip(c)}
-        ${c.buyback_eligible ? `<span class="chip s-buyback">Buyback ${money(c.buyback_tier)}</span>` : ''}
+        ${inBuyback(c) && (c.buyback_eligible || state.tab === 'buyback') ? `<span class="chip s-buyback">MVP credit ${money(tierOf(c))}</span>` : ''}
         ${c.pregrade_pass ? '<span class="chip" style="color:var(--green);border-color:#1f5a2c">Pre-grade ✓</span>' : ''}
         ${c.print_run ? `<span class="chip" style="color:var(--purple);border-color:#553c85">${esc(rarity(c)[1].split(' · ').slice(-2)[0])} /${c.print_run}</span>` : ''}
         ${packOdds(c) ? `<span class="chip" style="color:var(--muted)">${esc(oddsShort(packOdds(c)))}</span>` : ''}</span>
@@ -668,12 +748,14 @@ function cardHTML(c) {
 function render() {
   const s = state.settings, cards = state.cards, liveCards = cards.filter(live);
   const sum = (list, f) => list.reduce((t, c) => t + (f(c) || 0), 0);
-  const bb = cards.filter(TABS[2].filter);
+  state.dups = {}; for (const c of liveCards) state.dups[dupKey(c)] = (state.dups[dupKey(c)] || 0) + 1;
+  document.body.dataset.tab = state.tab;
+  const pay = mvpPayouts(), estAll = liveCards.filter(isEst).length, grade = cards.filter(TABS.find(t => t.id === 'grade').filter).length;
   $('#stats').innerHTML = `
-    <button class="stat" data-go="all"><b>${cards.length}</b><small>Cards logged</small></button>
-    <button class="stat gold" data-go="all" data-sort="raw"><b>${money(Math.round(sum(liveCards, c => c.raw_comp)))}</b><small>Est. raw total</small></button>
-    <button class="stat" data-go="buyback"><b>${money(sum(bb, c => c.buyback_tier))}</b><small>Buyback watch · ${bb.length} card${bb.length === 1 ? '' : 's'}</small></button>
-    <button class="stat" data-go="grade"><b>${liveCards.filter(c => c.pregrade_pass).length}</b><small>Pass pre-grade review</small></button>`;
+    <button class="stat" data-go="all"><b>${cards.length}</b><small>Cards · ${new Set(cards.map(setKey)).size} sets</small></button>
+    <button class="stat gold" data-go="all" data-sort="raw"><b>${money(Math.round(sum(liveCards, c => c.raw_comp)))}</b><small>Raw value · ${estAll} estimated</small></button>
+    <button class="stat" data-go="buyback"><b>${pay.length ? money(pay[0].credit) : '—'}</b><small>${pay.length ? 'Best MVP credit · ' + esc(pay[0].player) : 'No MVP buyback cards'}</small></button>
+    <button class="stat" data-go="grade"><b>${grade}</b><small>On grade watch</small></button>`;
 
   const samples = cards.filter(c => c.is_sample).length;
   $('#sampleBar').hidden = !samples;
@@ -683,21 +765,26 @@ function render() {
   $('#sort').value = state.sort.key;
   $('#feeSel').innerHTML = s.fees.map((f, i) => `<option value="${i}" ${i === s.active_fee ? 'selected' : ''}>Grading: ${esc(f.name)} ${money(f.price)} + ${money(s.shipping)}</option>`).join('');
 
-  const sets = allSets(), onList = state.tab === 'checklist';
-  if (onList && !state.set) state.set = (sets.find(([k]) => state.checklist.some(x => setKey(x) === k)) || sets[0] || [''])[0];
+  const sets = allSets(), onList = state.tab === 'checklist', onHome = state.tab === 'home';
+  // the checklist remembers its own set, so picking one there does not filter the other tabs
+  if (onList && !state.clSet) state.clSet = state.set || (sets.find(([k]) => state.checklist.some(x => setKey(x) === k)) || sets[0] || [''])[0];
+  const curSet = onList ? state.clSet : state.set;
   $('#setSel').innerHTML = (onList ? '' : '<option value="">All sets</option>') +
-    sets.map(([k, label]) => `<option value="${esc(k)}" ${k === state.set ? 'selected' : ''}>${esc(label)}</option>`).join('');
-  $('#sort').hidden = $('#feeSel').hidden = onList;
+    sets.map(([k, label]) => `<option value="${esc(k)}" ${k === curSet ? 'selected' : ''}>${esc(label)}</option>`).join('');
+  $('#sort').hidden = $('#showSel').hidden = onList; $('#feeSel').hidden = state.tab !== 'grade';
+  $('#showSel').value = state.show;
   renderSync();
-  $('.desk').hidden = $('#mlist').hidden = $('#viewinfo').hidden = onList;
-  $('#clist').hidden = !onList;
+  $('.tools').hidden = onHome;
+  $('.desk').hidden = $('#mlist').hidden = $('#viewinfo').hidden = onList || onHome;
+  $('#clist').hidden = !onList; $('#home').hidden = !onHome;
   fillLists();
+  if (onHome) { $('#empty').hidden = true; renderHome(); return; }
   if (onList) { $('#empty').hidden = true; renderChecklist(); return; }
 
   const list = visibleCards();
   const estN = list.filter(c => isEst(c) && c.raw_comp != null).length;
   $('#viewinfo').textContent = `${list.length} card${list.length === 1 ? '' : 's'} · ${money(sum(list, c => c.raw_comp))} raw` + (estN ? ` (${estN} estimated)` : '') +
-    (state.tab === 'buyback' ? ` · ${money(sum(list, c => c.buyback_tier))} buyback value` : '') +
+    (state.tab === 'buyback' && pay.length ? ` · store credit only if that player wins NFL MVP · best case ${money(pay[0].credit)} (${pay[0].player})` : '') +
     (state.tab === 'grade' ? ` · sorted by Net PSA 10 at ${activeFee().name}` : '');
   const empty = $('#empty');
   empty.hidden = list.length > 0;
@@ -718,6 +805,42 @@ function render() {
   $('#rows').innerHTML = mobile.matches ? '' : html;
   $('#mlist').innerHTML = mobile.matches ? html : '';
 
+}
+function renderHome() {
+  const cards = state.cards.filter(live), sum = (l, f) => l.reduce((t, c) => t + (f(c) || 0), 0);
+  if (!cards.length) { $('#home').innerHTML = '<div class="empty">No cards yet. Tap + to log your first card.</div>'; return; }
+  const line = c => `${c.year} ${esc(String(c.brand_set).replace(/ Football$/, ''))} · ${esc(parallel(c) || 'Base')}`;
+  const cardRow = (c, right) => `<button class="hrow" data-id="${c.id}"><span class="p"><b>${esc(c.player)}</b><span class="sub">${line(c)}</span></span><span class="v">${right}</span></button>`;
+  const est = cards.filter(isEst), real = cards.filter(c => c.raw_comp != null && !isEst(c));
+  const vReal = sum(real, c => c.raw_comp), vEst = sum(est, c => c.raw_comp), total = vReal + vEst || 1;
+  const top = [...cards].filter(c => c.raw_comp != null).sort((a, b) => b.raw_comp - a.raw_comp).slice(0, 8);
+  const rare = [...cards].sort((a, b) => rarity(a)[0] - rarity(b)[0]).slice(0, 6);
+  const sets = allSets().map(([k, label]) => { const mine = cards.filter(c => setKey(c) === k); return {k, label, n: mine.length, v: sum(mine, c => c.raw_comp), prog: setProgress(k)}; })
+    .filter(x => x.n).sort((a, b) => b.v - a.v);
+  const seen = {}, dups = cards.filter(c => dupN(c) > 1 && !seen[dupKey(c)] && (seen[dupKey(c)] = 1));
+  const pay = mvpPayouts().slice(0, 6);
+  const grade = cards.filter(c => c.status === 'Grade Watch' || c.pregrade_pass).map(c => [c, gradeMath(c).net10]).sort((a, b) => (b[1] ?? -1e9) - (a[1] ?? -1e9)).slice(0, 5);
+  const panel = (title, sub, body, more) => `<section class="panel"><h3>${title}</h3><p>${sub}</p>${body}${more || ''}</section>`;
+  $('#home').innerHTML = '<div class="panels">' +
+    panel('What it is worth', `${money(vReal + vEst)} across ${cards.length} cards`,
+      `<div class="split"><i style="width:${vReal / total * 100}%"></i><i style="width:${vEst / total * 100}%"></i></div>
+       <button class="hrow" data-show="real"><span class="p"><b>From real sold prices</b><span class="sub">${real.length} cards</span></span><span class="v pos">${money(vReal)}</span></button>
+       <button class="hrow" data-show="est"><span class="p"><b>Estimated</b><span class="sub">${est.length} cards still need a real price</span></span><span class="v" style="color:var(--gold)">${money(vEst)}</span></button>` +
+      (cards.some(c => c.raw_comp == null) ? `<button class="hrow" data-show="none"><span class="p"><b>No value yet</b><span class="sub">new cards waiting for a price</span></span><span class="v muted">${cards.filter(c => c.raw_comp == null).length} cards</span></button>` : '')) +
+    panel('Most valuable', 'Your top cards by raw value', top.map(c => cardRow(c, money(c.raw_comp) + (isEst(c) ? '<small>estimate</small>' : ''))).join(''),
+      '<button class="more" data-go="all" data-sort="raw">See all by value</button>') +
+    panel('Rarest', 'By print run, then by pack odds', rare.map(c => cardRow(c, `<small style="font-size:12.5px;color:var(--text)">${esc(c.print_run ? 'only ' + c.print_run + ' made' : rarity(c)[1])}</small>`)).join(''),
+      '<button class="more" data-go="all" data-sort="rare">See all by rarity</button>') +
+    (pay.length ? panel('If they win MVP', 'Topps store credit for your 2026 Chrome cards of that player. Winner announced February 2027.',
+      pay.map(p => `<button class="hrow" data-player="${esc(p.player)}"><span class="p"><b>${esc(p.player)}</b><span class="sub">${p.n} card${p.n === 1 ? '' : 's'}</span></span><span class="v bb">${money(p.credit)}</span></button>`).join(''),
+      '<button class="more" data-go="buyback">See all eligible cards</button>') : '') +
+    panel('By set', 'Cards, value and how much of the set you have', sets.map(x => `<button class="hrow" data-set="${esc(x.k)}"><span class="p"><b>${esc(x.label)}</b>
+      <span class="sub">${x.n} card${x.n === 1 ? '' : 's'}${x.prog ? ` · ${x.prog[0]} of ${x.prog[1]} on the checklist (${Math.round(x.prog[0] / x.prog[1] * 100)}%)` : ''}</span></span><span class="v">${money(x.v)}</span></button>`).join('')) +
+    (grade.length ? panel('Grading candidates', `Net profit at PSA 10 with ${esc(activeFee().name)} grading`, grade.map(([c, n]) => cardRow(c, n == null ? '<small>needs PSA 10 estimate</small>' : `<span class="${cls(n)}">${signed(n)}</span>`)).join(''),
+      '<button class="more" data-go="grade">Open Grade Watch</button>') : '') +
+    (dups.length ? panel('Duplicates', 'You have more than one of these, so they are easy trades or sales', dups.slice(0, 8).map(c => cardRow(c, '×' + dupN(c))).join(''),
+      dups.length > 8 ? '<button class="more" data-show="dups">See all duplicates</button>' : '') : '') +
+    '</div>';
 }
 function fillLists() {
   const uniq = k => [...new Set([...state.cards, ...state.checklist].map(c => c[k]).filter(Boolean))];
@@ -741,12 +864,13 @@ function renderSync() {
   const when = sy.last_run ? new Date(sy.last_run).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : '';
   $('#syncText').innerHTML = '<i class="dot"></i>' + esc(sy.ok === false ? sy.message
     : pub.ok === false ? pub.message
-    : `Gemini sheet connected · checked ${when}` + (sy.last_change ? ` · last change: ${sy.last_change}` : ''));
+    : `Synced with Gemini's sheet ${when}`);
+  $('#syncText').title = sy.last_change ? 'Last change: ' + sy.last_change : '';
   if (pub.ok === false) bar.className = 'syncbar bad';
   $('#syncLink').href = sy.sheet_url;
 }
 function renderChecklist() {
-  const box = $('#clist'), key = state.set, q = state.q.trim().toLowerCase();
+  const box = $('#clist'), key = state.clSet, q = state.q.trim().toLowerCase();
   const label = (allSets().find(([k]) => k === key) || ['', 'No sets yet'])[1];
   const items = state.checklist.filter(x => setKey(x) === key)
     .sort((a, b) => compare(a.card_number, b.card_number, 1));
@@ -832,8 +956,28 @@ function blankCard() {
   return {year: 2026, brand_set: 'Topps Chrome Football', box_source: 'Mega', binder_location: 'Binder 1',
     card_type: 'Base', pattern: '', status: 'Hold', ...sticky};
 }
+function summaryHTML(c) {
+  const m = gradeMath(c), o = oddsLong(c), loc = c.binder_location || 'Not set';
+  const rows = [
+    (r => r ? ['Rarity', esc(r)] : null)(rarity(c)[1].split(' · ').filter(x => !o || !x.startsWith('1 in')).join(' · ')),
+    o ? ['Pack odds', esc(o)] : null,
+    inBuyback(c) ? ['MVP buyback', `<span class="bb">${money(tierOf(c))}</span> Topps store credit if ${esc(c.player)} wins NFL MVP`] : null,
+    c.est_psa10 != null || c.est_psa9 != null ? ['Graded', `PSA 10 ${money(c.est_psa10)} · PSA 9 ${money(c.est_psa9)}` + (m.net10 != null ? ` · net at PSA 10 <b class="${cls(m.net10)}">${signed(m.net10)}</b>` : '')] : null,
+    dupN(c) > 1 ? ['Copies', `You have ${dupN(c)} of this card`] : null,
+    c.condition_notes ? ['Condition', esc(c.condition_notes)] : null,
+    c.notes ? ['Notes', esc(c.notes)] : null,
+  ].filter(Boolean);
+  return `<div class="sum"><div class="sum-top">
+      <div><div class="sum-val">${money(c.raw_comp)}${estTag(c)}</div>
+        <div class="sub">${c.raw_comp == null ? 'No value yet' : esc(c.last_comp_note || 'Raw value') + (c.last_comp_date ? ' · ' + esc(c.last_comp_date) : '')}</div></div>
+      <div class="sum-loc"><small>Where it is</small><b>${esc(loc)}</b><span class="sub">${esc(c.page_or_slot)}</span></div></div>
+    <div class="sum-line">${esc(c.year)} ${esc(c.brand_set)} · #${esc(c.card_number || '—')}${parallel(c) ? ' · <b>' + esc(parallel(c)) + '</b>' : ''}${c.team ? ' · ' + esc(c.team) : ''}</div>
+    <div class="mc-chips">${statusChip(c)}${tags(c)}</div>
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
+}
 function openAdd() {
   if (RO) return;
+  $('#sumBox').hidden = true; $('#editWrap').open = true;
   state.editing = null;
   $('#cardTitle').textContent = 'Add card';
   $('#btnSave').innerHTML = 'Save &amp; next';
@@ -857,8 +1001,10 @@ async function openEdit(id) {
   fillForm(c);
   if (RO) form.querySelectorAll('[name]').forEach(el => el.disabled = true);
   setPhoto('#imgFront', c.front_image_path); setPhoto('#imgBack', c.back_image_path);
+  $('#sumBox').hidden = false; $('#sumBox').innerHTML = summaryHTML(c); $('#editWrap').open = false;
   $('#looks').hidden = false;
-  $('#looks').innerHTML = `<a href="${esc(imageSearch(c))}" target="_blank" rel="noopener">See pictures of this card</a><a href="${esc(soldSearch(c))}" target="_blank" rel="noopener">eBay sold prices</a>`;
+  $('#looks').innerHTML = `<a href="${esc(imageSearch(c))}" target="_blank" rel="noopener">See pictures of this card</a><a href="${esc(soldSearch(c))}" target="_blank" rel="noopener">eBay sold prices</a>` +
+    (slotOf(c) ? '<button type="button" id="btnPage">Add page photo</button>' : '');
   $('#compVal').value = ''; $('#compNote').value = ''; $('#compDate').value = today();
   $('#compList').innerHTML = '<span class="muted">Loading…</span>';
   $('#cardDlg').showModal();
@@ -951,6 +1097,59 @@ $$('input[data-side]').forEach(inp => inp.onchange = async () => {
   } catch (e) { fail(e); }
 });
 
+/* ---------- binder page photo ---------- */
+// "Batch10-P3-S4" -> page "Batch10-P3", slot 4. Slots run left to right, top to bottom.
+const slotOf = c => { const m = String(c.page_or_slot || '').match(/^(.*?)-?S(\d)$/i); return m && +m[2] >= 1 && +m[2] <= 9 ? {page: m[1], slot: +m[2]} : null; };
+const pageState = {bmp: null, cards: {}, page: ''};
+function pageTiles() {
+  const b = pageState.bmp, back = $('#pageSide').value === 'back', t = Number($('#pageTrim').value) / 100;
+  $('#pageTrimOut').textContent = `${$('#pageTrim').value}%`;
+  const x0 = b.width * t, y0 = b.height * t, w = (b.width - 2 * x0) / 3, h = (b.height - 2 * y0) / 3;
+  return [...Array(9)].map((_, i) => { const slot = i + 1, row = Math.floor(i / 3), col = back ? 2 - i % 3 : i % 3;
+    return {slot, card: pageState.cards[slot], sx: x0 + col * w, sy: y0 + row * h, w, h}; });
+}
+function drawTile(t, maxH) {
+  const k = Math.min(1, maxH / t.h), cv = document.createElement('canvas'); cv.width = Math.round(t.w * k); cv.height = Math.round(t.h * k);
+  cv.getContext('2d').drawImage(pageState.bmp, t.sx, t.sy, t.w, t.h, 0, 0, cv.width, cv.height); return cv;
+}
+function renderPage() {
+  const grid = $('#pageGrid'); grid.innerHTML = '';
+  for (const t of pageTiles()) {
+    const f = document.createElement('figure'); if (!t.card) f.className = 'none';
+    f.append(drawTile(t, 260));
+    const cap = document.createElement('figcaption'); cap.textContent = `S${t.slot} · ${t.card ? t.card.player : 'no card logged'}`; f.append(cap);
+    grid.append(f);
+  }
+  const n = Object.keys(pageState.cards).length;
+  $('#pageMsg').textContent = `${n} card${n === 1 ? '' : 's'} logged on this page`;
+}
+document.addEventListener('click', e => { if (e.target.id === 'btnPage') $('#pageFile').click(); });
+$('#pageFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; const c = state.cards.find(x => x.id === state.editing); if (!file || !c) return;
+  try {
+    const me = slotOf(c); pageState.page = me.page; pageState.cards = {};
+    for (const x of state.cards) { const s = slotOf(x); if (s && s.page === me.page && x.binder_location === c.binder_location && live(x)) pageState.cards[s.slot] = x; }
+    pageState.bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
+    $('#pageTitle').textContent = `Page photo · ${me.page}`;
+    renderPage(); $('#pageDlg').showModal();
+  } catch (err) { fail(new Error('That photo could not be opened')); }
+};
+$('#pageSide').onchange = $('#pageTrim').oninput = renderPage;
+$('#btnPageSave').onclick = async () => {
+  const side = $('#pageSide').value, tiles = pageTiles().filter(t => t.card); let done = 0;
+  $('#btnPageSave').disabled = true;
+  try {
+    for (const t of tiles) {
+      $('#pageMsg').textContent = `Saving ${done + 1} of ${tiles.length}…`;
+      const blob = await new Promise(res => drawTile(t, 1100).toBlob(res, 'image/jpeg', 0.88));
+      replaceCard(await api(`/api/cards/${t.card.id}/image/${side}`, {method: 'POST', headers: {'Content-Type': 'image/jpeg'}, body: blob}));
+      done++;
+    }
+    $('#pageDlg').close(); $('#cardDlg').close(); render(); toast(`Saved ${done} card photo${done === 1 ? '' : 's'}`);
+  } catch (err) { fail(err); $('#pageMsg').textContent = `Saved ${done} of ${tiles.length} before an error`; }
+  $('#btnPageSave').disabled = false;
+};
+
 /* ---------- import / export ---------- */
 $('#btnIO').onclick = () => { $('#ioMsg').textContent = ''; $('#ioDlg').showModal(); };
 $('#csvFile').onchange = async e => { const f = e.target.files[0]; if (f) $('#csvText').value = await f.text(); e.target.value = ''; };
@@ -1027,7 +1226,7 @@ $('#btnSync').onclick = async () => {
   try { toast('Checking the sheet…'); state.sync = await api('/api/sync/run', {method: 'POST'}); await reload(); toast(state.sync.ok === false ? state.sync.message : 'Up to date', state.sync.ok === false); }
   catch (e) { fail(e); }
 };
-$('#setSel').onchange = e => { state.set = e.target.value; render(); };
+$('#setSel').onchange = e => { state[state.tab === 'checklist' ? 'clSet' : 'set'] = e.target.value; render(); };
 $('#clist').onclick = e => {
   const f = e.target.closest('[data-clf]'); if (f) { state.clFilter = f.dataset.clf; render(); return; }
   const look = e.target.closest('[data-look]'); if (look) { window.open(look.dataset.look, '_blank', 'noopener'); return; }
@@ -1039,6 +1238,18 @@ $('#btnAdd').onclick = $('#fab').onclick = openAdd;
 $('#tabs').onclick = e => { const t = e.target.closest('[data-tab]'); if (t) setTab(t.dataset.tab); };
 $('#stats').onclick = e => { const t = e.target.closest('[data-go]'); if (t) setTab(t.dataset.go, t.dataset.sort); };
 $('#q').oninput = e => { state.q = e.target.value; render(); };
+$('#showSel').onchange = e => { state.show = e.target.value; render(); };
+$('#home').onclick = e => {
+  const t = e.target.closest('[data-id],[data-go],[data-show],[data-set],[data-player]'); if (!t) return;
+  const d = t.dataset;
+  if (d.id) return openEdit(Number(d.id));
+  state.q = ''; state.show = 'all'; state.set = ''; $('#q').value = '';
+  if (d.show) { state.show = d.show; setTab('all', 'raw'); }
+  else if (d.set) { state.set = d.set; setTab('all', 'raw'); }
+  else if (d.player) { state.q = d.player; $('#q').value = d.player; setTab('buyback'); }
+  else setTab(d.go, d.sort);
+  scrollTo(0, 0);
+};
 $('#sort').onchange = e => { state.sort = {key: e.target.value, dir: SORTS[e.target.value].dir}; render(); };
 $('thead').onclick = e => {
   const th = e.target.closest('[data-sort]'); if (!th) return;
