@@ -628,10 +628,14 @@ const SHOW = {
   all: () => true, none: c => c.raw_comp == null, est: c => isEst(c), real: c => c.raw_comp != null && !isEst(c), numbered: c => !!c.print_run,
   dups: c => dupN(c) > 1, rookies: c => c.card_type === 'Rookie', inserts: c => c.card_type === 'Insert' || c.card_type === 'Auto',
 };
-function mvpPayouts() {  // store credit per player if that player wins MVP
+// Chance of winning NFL MVP, in percent, from sportsbook and prediction-market prices. Update as the race moves.
+const MVP = {asOf: 'Dec 2026', odds: {'Brock Purdy': 80, 'Joe Burrow': 9, 'Josh Allen': 9}};
+const mvpPct = name => MVP.odds[name] || 0;
+const mvpText = name => mvpPct(name) ? `${mvpPct(name)}% chance` : 'long shot';
+function mvpPayouts() {  // store credit per player if that player wins MVP, most likely winner first
   const by = {};
-  for (const c of state.cards) if (live(c) && inBuyback(c)) { const p = (by[c.player] ||= {player: c.player, n: 0, credit: 0}); p.n++; p.credit += tierOf(c); }
-  return Object.values(by).sort((a, b) => b.credit - a.credit || a.player.localeCompare(b.player));
+  for (const c of state.cards) if (live(c) && inBuyback(c)) { const p = (by[c.player] ||= {player: c.player, n: 0, credit: 0, pct: mvpPct(c.player)}); p.n++; p.credit += tierOf(c); }
+  return Object.values(by).sort((a, b) => b.pct * b.credit - a.pct * a.credit || b.credit - a.credit || a.player.localeCompare(b.player));
 }
 function setProgress(key) {  // [have, total] against the loaded checklist
   const items = state.checklist.filter(x => setKey(x) === key); if (!items.length) return null;
@@ -657,7 +661,7 @@ const TABS = [
 const SORTS = {
   newest: {get: c => c.id, dir: -1}, player: {get: c => c.player.toLowerCase(), dir: 1},
   raw: {get: c => c.raw_comp, dir: -1}, net10: {get: c => gradeMath(c).net10, dir: -1},
-  cush9: {get: c => gradeMath(c).cush9, dir: -1}, tier: {get: c => inBuyback(c) ? tierOf(c) : null, dir: -1},
+  cush9: {get: c => gradeMath(c).cush9, dir: -1}, tier: {get: c => inBuyback(c) ? mvpPct(c.player) * 1e6 + tierOf(c) : null, dir: -1},
   rare: {get: c => rarity(c)[0], dir: 1},
   num: {get: c => c.card_number, dir: 1}, loc: {get: c => (c.binder_location + ' ' + c.page_or_slot).toLowerCase(), dir: 1},
 };
@@ -734,7 +738,7 @@ function cardHTML(c) {
       <span class="sub" style="display:block">#${esc(c.card_number || '—')}${c.team ? ' · ' + esc(c.team) : ''}</span>
       <span class="sub" style="display:block">${esc(parallel(c))}${loc ? ' · ' + esc(loc) : ''}</span>
       <span class="mc-chips">${statusChip(c)}
-        ${inBuyback(c) && (c.buyback_eligible || state.tab === 'buyback') ? `<span class="chip s-buyback">MVP credit ${money(tierOf(c))}</span>` : ''}
+        ${inBuyback(c) && (c.buyback_eligible || state.tab === 'buyback') ? `<span class="chip s-buyback">MVP credit ${money(tierOf(c))} · ${mvpText(c.player)}</span>` : ''}
         ${c.pregrade_pass ? '<span class="chip" style="color:var(--green);border-color:#1f5a2c">Pre-grade ✓</span>' : ''}
         ${c.print_run ? `<span class="chip" style="color:var(--purple);border-color:#553c85">${esc(rarity(c)[1].split(' · ').slice(-2)[0])} /${c.print_run}</span>` : ''}
         ${packOdds(c) ? `<span class="chip" style="color:var(--muted)">${esc(oddsShort(packOdds(c)))}</span>` : ''}</span>
@@ -754,7 +758,7 @@ function render() {
   $('#stats').innerHTML = `
     <button class="stat" data-go="all"><b>${cards.length}</b><small>Cards · ${new Set(cards.map(setKey)).size} sets</small></button>
     <button class="stat gold" data-go="all" data-sort="raw"><b>${money(Math.round(sum(liveCards, c => c.raw_comp)))}</b><small>Raw value · ${estAll} estimated</small></button>
-    <button class="stat" data-go="buyback"><b>${pay.length ? money(pay[0].credit) : '—'}</b><small>${pay.length ? 'Best MVP credit · ' + esc(pay[0].player) : 'No MVP buyback cards'}</small></button>
+    <button class="stat" data-go="buyback"><b>${pay.length ? money(pay[0].credit) : '—'}</b><small>${pay.length ? `MVP credit · ${esc(pay[0].player)} · ${mvpText(pay[0].player)}` : 'No MVP buyback cards'}</small></button>
     <button class="stat" data-go="grade"><b>${grade}</b><small>On grade watch</small></button>`;
 
   const samples = cards.filter(c => c.is_sample).length;
@@ -784,7 +788,7 @@ function render() {
   const list = visibleCards();
   const estN = list.filter(c => isEst(c) && c.raw_comp != null).length;
   $('#viewinfo').textContent = `${list.length} card${list.length === 1 ? '' : 's'} · ${money(sum(list, c => c.raw_comp))} raw` + (estN ? ` (${estN} estimated)` : '') +
-    (state.tab === 'buyback' && pay.length ? ` · store credit only if that player wins NFL MVP · best case ${money(pay[0].credit)} (${pay[0].player})` : '') +
+    (state.tab === 'buyback' && pay.length ? ` · store credit only if that player wins NFL MVP · most likely: ${pay[0].player}, ${mvpText(pay[0].player)}, ${money(pay[0].credit)}` : '') +
     (state.tab === 'grade' ? ` · sorted by Net PSA 10 at ${activeFee().name}` : '');
   const empty = $('#empty');
   empty.hidden = list.length > 0;
@@ -831,8 +835,9 @@ function renderHome() {
       '<button class="more" data-go="all" data-sort="raw">See all by value</button>') +
     panel('Rarest', 'By print run, then by pack odds', rare.map(c => cardRow(c, `<small style="font-size:12.5px;color:var(--text)">${esc(c.print_run ? 'only ' + c.print_run + ' made' : rarity(c)[1])}</small>`)).join(''),
       '<button class="more" data-go="all" data-sort="rare">See all by rarity</button>') +
-    (pay.length ? panel('If they win MVP', 'Topps store credit for your 2026 Chrome cards of that player. Winner announced February 2027.',
-      pay.map(p => `<button class="hrow" data-player="${esc(p.player)}"><span class="p"><b>${esc(p.player)}</b><span class="sub">${p.n} card${p.n === 1 ? '' : 's'}</span></span><span class="v bb">${money(p.credit)}</span></button>`).join(''),
+    (pay.length ? panel('If they win MVP', `Topps store credit for your 2026 Chrome cards of that player, most likely winner first. Odds as of ${MVP.asOf}; winner announced February 2027.`,
+      pay.map(p => `<button class="hrow" data-player="${esc(p.player)}"><span class="p"><b>${esc(p.player)}</b><span class="sub">${p.n} card${p.n === 1 ? '' : 's'} · ${mvpText(p.player)}</span></span><span class="v bb">${money(p.credit)}</span></button>`).join('') +
+      (missing => missing.length ? `<p style="margin:10px 0 0">No eligible card of: ${missing.map(([n, v]) => `${esc(n)} (${v}%)`).join(', ')}</p>` : '')(Object.entries(MVP.odds).filter(([n]) => !mvpPayouts().some(p => p.player === n))),
       '<button class="more" data-go="buyback">See all eligible cards</button>') : '') +
     panel('By set', 'Cards, value and how much of the set you have', sets.map(x => `<button class="hrow" data-set="${esc(x.k)}"><span class="p"><b>${esc(x.label)}</b>
       <span class="sub">${x.n} card${x.n === 1 ? '' : 's'}${x.prog ? ` · ${x.prog[0]} of ${x.prog[1]} on the checklist (${Math.round(x.prog[0] / x.prog[1] * 100)}%)` : ''}</span></span><span class="v">${money(x.v)}</span></button>`).join('')) +
@@ -961,7 +966,7 @@ function summaryHTML(c) {
   const rows = [
     (r => r ? ['Rarity', esc(r)] : null)(rarity(c)[1].split(' · ').filter(x => !o || !x.startsWith('1 in')).join(' · ')),
     o ? ['Pack odds', esc(o)] : null,
-    inBuyback(c) ? ['MVP buyback', `<span class="bb">${money(tierOf(c))}</span> Topps store credit if ${esc(c.player)} wins NFL MVP`] : null,
+    inBuyback(c) ? ['MVP buyback', `<span class="bb">${money(tierOf(c))}</span> Topps store credit if ${esc(c.player)} wins NFL MVP (${mvpText(c.player)}, ${MVP.asOf})`] : null,
     c.est_psa10 != null || c.est_psa9 != null ? ['Graded', `PSA 10 ${money(c.est_psa10)} · PSA 9 ${money(c.est_psa9)}` + (m.net10 != null ? ` · net at PSA 10 <b class="${cls(m.net10)}">${signed(m.net10)}</b>` : '')] : null,
     dupN(c) > 1 ? ['Copies', `You have ${dupN(c)} of this card`] : null,
     c.condition_notes ? ['Condition', esc(c.condition_notes)] : null,
