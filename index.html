@@ -708,7 +708,9 @@ function tags(c) {
     : c.card_type === 'Insert' ? '<span class="tag">INSERT</span>' : '') + (c.is_sample ? '<span class="tag sample">SAMPLE</span>' : '');
 }
 const cls = n => n == null ? 'muted' : n >= 0 ? 'pos' : 'neg';
-const isEst = c => /^estimate/i.test(c.last_comp_note || '');
+// A value is an estimate when my comp note says so, or when Gemini's own note calls its figure an estimate.
+const GEM_EST = /(raw_comp|proxy|conservative)[^;.]{0,25}estimate/i;
+const isEst = c => c.raw_comp != null && (/^estimate/i.test(c.last_comp_note || '') || GEM_EST.test(c.notes || ''));
 const estTag = c => isEst(c) ? '<span class="tag" title="Estimated value, not from sales of this exact card">EST</span>' : '';
 const statusChip = c => `<span class="chip ${STATUS_CLASS[c.status] || 's-hold'}">${esc(c.status)}</span>`;
 
