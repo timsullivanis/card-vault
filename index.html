@@ -235,7 +235,12 @@ body:not([data-tab=grade]) table.desk .g,body:not([data-tab=buyback]) table.desk
   .tab i{display:none}
   .tab[aria-selected=true]{color:var(--gold)}
   body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
-  .fab{bottom:calc(74px + env(safe-area-inset-bottom));width:54px;height:54px}
+  .fab{display:none !important}
+  #btnAdd{display:inline-block !important;padding:6px 12px}
+  #btnIO,#btnSet{font-size:0 !important;width:38px;padding:0 !important}
+  #btnIO::before{content:"⇅";font-size:18px} #btnSet::before{content:"⚙";font-size:18px}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom)) !important}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom)) !important}
   #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
   .tools select{flex:1 1 40% !important}
   .brand .btn{padding:6px 10px;min-height:34px;font-size:13px}
@@ -244,7 +249,6 @@ body:not([data-tab=grade]) table.desk .g,body:not([data-tab=buyback]) table.desk
   .tools select{min-width:0;padding:8px 8px}
   table.desk{display:none}
   .mlist{display:block}
-  .fab{display:block}
   input,select,textarea{font-size:16px !important}
   dialog{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}
   .grid{grid-template-columns:1fr 1fr}
@@ -258,7 +262,7 @@ body:not([data-tab=grade]) table.desk .g,body:not([data-tab=buyback]) table.desk
 <div class="wrap">
   <div class="brand">
     <h1>Card <span>Vault</span></h1>
-    <button class="btn" id="btnIO">Import / Export</button>
+    <button class="btn" id="btnIO" aria-label="Import or export" title="Import / Export">Import / Export</button>
     <button class="btn" id="btnSet" aria-label="Settings">Settings</button>
     <button class="btn primary hide-m" id="btnAdd">+ Add card</button>
   </div>
@@ -816,7 +820,7 @@ function cardHTML(c) {
     <span class="mc-val"><b>${money(c.raw_comp)}</b>${estTag(c)}
       ${onGrade && m.net10 != null ? `<small class="${cls(m.net10)}">as a 10: ${signed(Math.round(m.net10))}</small>` : ''}
       ${onGrade && m.cush9 != null ? `<small class="${cls(m.cush9)}">as a 9: ${signed(Math.round(m.cush9))}</small>` : ''}
-      ${onGrade && m.net10 == null ? '<small class="muted">no graded price</small>' : ''}${onGrade ? psaTag(c) : ''}</span>
+      ${onGrade && m.net10 == null ? '<small class="muted">no graded price</small>' : ''}${onGrade && !isEst(c) ? psaTag(c) : ''}</span>
   </button>`;
 }
 
