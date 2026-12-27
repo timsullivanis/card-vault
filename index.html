@@ -818,6 +818,7 @@ function cardHTML(c) {
     quiet ? '' : statusChip(c),
     state.tab === 'buyback' ? `<span class="chip s-buyback">MVP credit ${money(tierOf(c))} · ${mvpText(c.player)}</span>` : '',
     onGrade && c.pregrade_pass ? '<span class="chip" style="color:var(--green);border-color:#1f5a2c">Looks clean ✓</span>' : '',
+    onGrade && window.gradeNote && gradeNote(c) && gradeNote(c).state !== 'open' ? `<span class="chip" style="color:var(--${{ten: 'green', nine: 'gold', no: 'red'}[gradeNote(c).state]})">${esc(gradeNote(c).text)}</span>` : '',
     c.print_run ? `<span class="chip" style="color:var(--purple);border-color:#553c85">Only ${c.print_run} made</span>` : '',
     state.sort.key === 'rare' && !c.print_run && packOdds(c) ? `<span class="chip" style="color:var(--muted)">${esc(oddsShort(packOdds(c)))}</span>` : '',
   ].join('');

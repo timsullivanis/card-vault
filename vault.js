@@ -5,6 +5,7 @@ const LS = (k, d = '') => { try { return localStorage.getItem('cv_' + k) ?? d; }
 const LSS = (k, v) => { try { localStorage.setItem('cv_' + k, v); } catch {} };
 const PRIORITY = ['2026|topps chrome football', '2025|topps chrome football', '2025|panini prizm football'];
 const V = {
+  grade: {},
   set: LS('set', PRIORITY[0]), bset: LS('bset', PRIORITY[0]), bq: '', cols3: LS('cols3') === '1',
   sf: {filter: 'all', mode: 'any', finish: '', team: '', rookie: false, q: ''},
   scan: {intent: LS('intent', 'add'), mode: LS('mode', 'page'), binder: LS('binder', 'Binder'), fillPage: '', paused: false},
@@ -569,6 +570,7 @@ openEdit = async id => {
   if (c.finish_state === 'unknown' && !RO && imgSrc(c.front_image_path) && !V.fin['c' + c.id]) askFinish([{card_id: c.id, key: setKey(c)}]).then(got => { if (got && state.editing === c.id) openEdit(c.id); });
   if (sibs.length || more > 1) h += `<div class="vers">${sibs.map(x => `<button type="button" class="chipb" data-open="${x.id}">${esc(finishOf(x))}${x.serial_num ? ' ' + esc(x.serial_num) : ''}</button>`).join('')}
     ${more > 1 ? `<button type="button" class="chipb" data-player="${esc(c.player)}">All my ${esc(c.player)} (${more})</button>` : ''}</div>`;
+  if (!RO) { const g = V.grade[c.id]; h += `<div class="condrow ${g ? g.state : ''}"><span><b>Condition check</b><small>${g ? esc(g.text) : 'Centering and corners, before you pay to grade it'}</small></span><button type="button" class="btn small" data-cond="${c.id}">${g ? 'Open' : 'Check'}</button></div>`; }
   $('#sumBox').insertAdjacentHTML('afterbegin', h);
   if (!RO) $('#looks').insertAdjacentHTML('afterbegin', `<button type="button" data-photo="front">${imgSrc(c.front_image_path) ? 'Replace front photo' : 'Add photo'}</button><button type="button" data-photo="back">${imgSrc(c.back_image_path) ? 'Replace back' : 'Add back'}</button>`);
 };
@@ -586,6 +588,7 @@ function shell() {
       <button data-more="checklist"><span><b>Checklist tools</b><small>Load a checklist, the old list view and the page-photo cropper</small></span></button>
       <button data-more="io" class="rw"><span><b>Import / Export</b><small>CSV in and out</small></span></button>
       <button data-more="set" class="rw"><span><b>Settings</b><small>Grading costs and the Gemini sheet</small></span></button></div></dialog>
+    <dialog id="condDlg" class="sheet"><div class="dhead"><h2 id="condTitle"></h2><button class="btn small" data-close>✕</button></div><div class="dbody" id="condBody"></div></dialog>
     <div id="zoom"><button class="btn" id="zoomX">Close</button><img alt=""></div>
     <div id="cam"><video id="camVideo" playsinline muted></video><div id="camGuide"></div><div id="camFlash"></div>
       <div id="camTop"><span id="camInfo"></span><b id="camCount"></b></div>
@@ -605,8 +608,9 @@ function shell() {
   const dlg = $('#cardDlg');
   for (const id of ['#imgFront', '#imgBack']) $(id).addEventListener('click', e => { e.stopImmediatePropagation(); $('#zoom img').src = e.target.src; $('#zoom').classList.remove('big'); $('#zoom').style.display = 'block'; }, true);
   dlg.addEventListener('click', async e => {
-    const t = e.target.closest('[data-step],[data-open],[data-player],[data-photo],[data-finish]'); if (!t) return;
+    const t = e.target.closest('[data-step],[data-open],[data-player],[data-photo],[data-finish],[data-cond]'); if (!t) return;
     const d = t.dataset;
+    if (d.cond) return openCond(Number(d.cond));
     if (d.step) return step(Number(d.step));
     if (d.open) return openEdit(Number(d.open));
     if (d.player) { dlg.close(); V.bq = d.player; V.bset = ''; return setTab('binder'); }
@@ -698,10 +702,131 @@ async function onClick(e) {
   if (d.id) { if (state.tab === 'binder' && !t.closest('.strip')) V.order = binderList().map(g => g[0].id); else if (state.tab !== 'binder') V.order = [...el().querySelectorAll('[data-id]')].map(x => Number(x.dataset.id)); return openEdit(Number(d.id)); }
 }
 
+/* ---------- condition check: centering (measured) and corners (flagged), before paying to grade ---------- */
+const G = {id: 0, side: 'front', data: null, lines: null, busy: ''};
+const SIDES = [['l', 'Left edge'], ['r', 'Right edge'], ['t', 'Top edge'], ['b', 'Bottom edge']], LIM = {front: [55, 60, 65], back: [75, 90]};
+function split(lines, side) {
+  const [l, t, r, b] = lines.outer, [il, it, ir, ib] = lines.inner, L = il - l, R = r - ir, T = it - t, B = b - ib;
+  if (Math.min(L, R, T, B) <= 0) return null;
+  const lr = [100 * L / (L + R), 100 * R / (L + R)], tb = [100 * T / (T + B), 100 * B / (T + B)], worst = Math.max(...lr, ...tb), lim = LIM[side];
+  return {lr, tb, worst, cap: worst <= lim[0] + .5 ? '10' : worst <= lim[1] + .5 ? '9' : side === 'front' && worst <= lim[2] + .5 ? '8' : side === 'front' ? 'below 8' : '8'};
+}
+const pair = p => `${Math.round(p[0])}/${Math.round(p[1])}`;
+function readout() {
+  const s = split(G.lines, G.side), lim = LIM[G.side];
+  if (!s) return '<b class="neg">A frame line is outside its card edge. Drag it back in.</b>';
+  const msg = s.cap === '10' ? `Within the PSA 10 limit (${lim[0]}/${100 - lim[0]})` : s.cap === '9' ? `Past the PSA 10 limit (${lim[0]}/${100 - lim[0]}), within the PSA 9 limit (${lim[1]}/${100 - lim[1]})` : `Past the PSA 9 limit (${lim[1]}/${100 - lim[1]})`;
+  return `<div class="gnum"><span><small>Left / right</small><b>${pair(s.lr)}</b></span><span><small>Top / bottom</small><b>${pair(s.tb)}</b></span></div>
+    <div class="gmsg ${s.cap === '10' ? 'ten' : s.cap === '9' ? 'nine' : 'no'}">${G.side === 'front' ? 'Front' : 'Back'} centering: ${msg}</div>`;
+}
+function overLines() {
+  const k = G.data[G.side], [l, t, r, b] = G.lines.outer, [il, it, ir, ib] = G.lines.inner, pc = (v, n) => (100 * v / n).toFixed(2) + '%';
+  return `<i class="go" style="left:${pc(l, k.w)};top:${pc(t, k.h)};width:${pc(r - l, k.w)};height:${pc(b - t, k.h)}"></i><i class="gi" style="left:${pc(il, k.w)};top:${pc(it, k.h)};width:${pc(ir - il, k.w)};height:${pc(ib - it, k.h)}"></i>`;
+}
+function stripGeo(sd, k, W) {   // which part of the photo a zoomed edge strip shows, and at what scale
+  const [l, t, r, b] = G.lines.outer, cw = r - l, i = 'ltrb'.indexOf(sd), o = G.lines.outer[i], n = G.lines.inner[i];
+  const band = Math.max(cw * .13, Math.abs(n - o) * 1.7), m = cw * .035, vert = sd === 'l' || sd === 'r', sc = W / (band + m), H = vert ? 150 : Math.round(W * .62);
+  let x0, y0;
+  if (vert) { x0 = sd === 'l' ? o - m : o - band; y0 = (t + b) / 2 - H / sc / 2; } else { y0 = sd === 't' ? o - m : o - band + (band + m - H / sc); x0 = (l + r) / 2 - W / sc / 2; }
+  return {x0, y0, sc, H, vert, i};
+}
+function stripHTML(sd, label, k, W) {
+  const g = stripGeo(sd, k, W), o = G.lines.outer[g.i], n = G.lines.inner[g.i], pos = v => ((v - (g.vert ? g.x0 : g.y0)) * g.sc).toFixed(1), unsure = k.auto.sure[g.i] < .5 && !k.confirmed;
+  return `<div class="glab"><b>${label}</b>${unsure ? '<span class="warn">the app was not sure of the frame here</span>' : ''}</div>
+    <div class="gstrip" data-strip="${sd}" style="width:${W}px;height:${g.H}px;background-image:url('/${k.image}');background-size:${(k.w * g.sc).toFixed(1)}px ${(k.h * g.sc).toFixed(1)}px;background-position:${(-g.x0 * g.sc).toFixed(1)}px ${(-g.y0 * g.sc).toFixed(1)}px">
+      <div class="gline ${g.vert ? 'v' : 'h'} o" data-line="outer" style="${g.vert ? 'left' : 'top'}:${pos(o)}px"><b>card edge</b></div>
+      <div class="gline ${g.vert ? 'v' : 'h'} n" data-line="inner" style="${g.vert ? 'left' : 'top'}:${pos(n)}px"><b>frame</b></div></div>`;
+}
+function cornerHTML(k, W) {
+  const cs = k.corners || {}, [l, t, r, b] = G.lines.outer, cw = r - l, box = cw * .11, size = Math.floor((W - 8) / 2), sc = size / box;
+  const at = [[l, t], [r, t], [r, b], [l, b]], order = [0, 1, 3, 2], names = ['top left', 'top right', 'bottom right', 'bottom left'];
+  const said = k.user_corners;
+  return `<div class="sec" style="margin-top:14px">Corners</div>
+    <p class="note">${cs.judged ? 'Zoomed in. A red outline means the app saw something worth a look. It is a hint, not a grade.' : esc(cs.why || '') + ' Look at them yourself below.'}${cs.judged && cs.why ? ' ' + esc(cs.why) : ''}</p>
+    <div class="gcorners">${order.map(i => { const [cx, cy] = at[i], f = cs.judged ? (cs.list[i] || {}).flag : '';
+      return `<div class="gcorner ${f ? 'flag' : ''}" style="height:${size}px;background-image:url('/${k.image}');background-size:${(k.w * sc).toFixed(1)}px ${(k.h * sc).toFixed(1)}px;background-position:${(-(cx - box / 2) * sc).toFixed(1)}px ${(-(cy - box / 2) * sc).toFixed(1)}px"><span>${names[i]}${f ? ': ' + esc(f) : ''}</span></div>`; }).join('')}</div>
+    <div class="grow"><button type="button" class="btn small ${said === 'sharp' ? 'on' : ''}" data-gc="sharp">All four look sharp</button><button type="button" class="btn small ${said === 'soft' ? 'on' : ''}" data-gc="soft">One is soft or white</button></div>`;
+}
+function renderCond() {
+  const c = state.cards.find(x => x.id === G.id), body = $('#condBody'); if (!c) return;
+  $('#condTitle').textContent = 'Condition check · ' + c.player;
+  const k = G.data && G.data[G.side], pad = getComputedStyle(body), W = Math.max(240, Math.min((body.clientWidth || 340) - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight), 520)), saved = imgSrc(c[G.side + '_image_path']), sum = G.data && G.data.summary;
+  let h = `<div class="grow">${['front', 'back'].map(s => `<button type="button" class="btn small ${G.side === s ? 'on' : ''}" data-gside="${s}">${s === 'front' ? 'Front' : 'Back'}${G.data && G.data[s] && G.data[s].confirmed ? ' ✓' : ''}</button>`).join('')}</div>`;
+  if (sum && sum.state !== 'open') h += `<div class="gmsg ${sum.state}"><b>${esc(sum.text)}</b>${sum.detail ? '<br><small>' + esc(sum.detail) + '</small>' : ''}<br><small>Surface scratches, print lines and edges are not checked. Look at those under a bright light before you send it.</small></div>`;
+  if (G.busy) h += `<p class="note">${esc(G.busy)}</p>`;
+  else if (!k) h += `<p class="note">${G.side === 'back' ? 'The back matters less: PSA allows 75/25 for a 10 and 90/10 for a 9. Check it only if it looks off.' : 'Take the card out of the binder and lay it on a plain surface that contrasts with its border (dark for most cards). Fill most of the frame, hold the phone flat above it and avoid glare.'}</p>
+      <div class="grow"><label class="btn gold">Take a close-up<input type="file" accept="image/*" capture="environment" data-gfile hidden></label>
+      ${saved ? '<button type="button" class="btn" data-gsaved>Measure the photo I already have</button>' : ''}</div>
+      ${saved ? '<p class="note">The saved photo is fine for a rough centering number. Corners need the close-up.</p>' : ''}`;
+  else {
+    h += `<div class="gtop"><div class="gover"><img src="/${esc(k.image)}" alt="">${overLines()}</div><div class="gread" id="gRead">${readout()}</div></div>
+      <p class="note">${k.auto.edges === 'assumed' ? 'The app could not see where the card ends in this photo, so the gold lines start at the photo\'s own edges. ' : ''}Drag the gold line onto the card's edge and the blue line onto the edge of the printed frame, on each of the four strips. Borderless designs have no frame to measure; use a design line that should sit square to the edge, or skip centering for that card.</p>
+      ${SIDES.map(([sd, label]) => stripHTML(sd, label, k, W)).join('')}
+      <div class="grow"><button type="button" class="btn gold" data-gsave>${k.confirmed ? 'Save changes' : 'These lines are right'}</button>
+        <label class="btn">Retake<input type="file" accept="image/*" capture="environment" data-gfile hidden></label></div>
+      ${cornerHTML(k, W)}`;
+  }
+  if (sum && ['ten', 'nine'].includes(sum.state) && !c.pregrade_pass) h += `<div class="grow"><button type="button" class="btn" data-gpass>Tick "Passes pre-grade review" on this card</button></div>`;
+  if (G.data && (G.data.front || G.data.back)) h += `<div class="grow"><button type="button" class="btn small" data-gclear>Clear this card's checks</button></div>`;
+  body.innerHTML = h;
+}
+function takeLines() { const k = G.data && G.data[G.side]; G.lines = k ? {outer: [...k.outer], inner: [...k.inner]} : null; }
+function gotCheck(d) { G.data = d; V.grade[G.id] = d.summary; if (d.summary.state === 'open' && !d.front && !d.back) delete V.grade[G.id]; takeLines(); G.busy = ''; renderCond(); }
+async function openCond(id) {
+  G.id = id; G.side = 'front'; G.data = null; G.lines = null; G.busy = 'Loading…';
+  if (!$('#condDlg').open) $('#condDlg').showModal(); renderCond();
+  try { gotCheck(await api('/api/grade/checks/' + id)); } catch (err) { G.busy = ''; fail(err); }
+}
+async function condPhoto(file) {
+  G.busy = 'Measuring the photo…'; renderCond();
+  try {
+    const r = await fetch(`/api/grade/checks?card_id=${G.id}&side=${G.side}${file ? '' : '&existing=1'}`, {method: 'POST', headers: {'Content-Type': 'image/jpeg'}, body: file || ''});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'The photo could not be measured');
+    gotCheck(await r.json());
+  } catch (err) { G.busy = ''; renderCond(); fail(err); }
+}
+async function condSave(extra) {
+  const k = G.data[G.side]; if (!k) return;
+  try { gotCheck(await api('/api/grade/checks/' + k.id, sendJSON('PUT', {outer: G.lines.outer, inner: G.lines.inner, ...extra}))); return true; } catch (err) { fail(err); }
+}
+function condWire() {
+  const dlg = $('#condDlg'), body = $('#condBody');
+  let drag = null;
+  body.addEventListener('pointerdown', e => {
+    const ln = e.target.closest('.gline'); if (!ln) return;
+    const st = ln.closest('.gstrip'), W = st.clientWidth, g = stripGeo(st.dataset.strip, G.data[G.side], W);
+    drag = {ln, g, which: ln.dataset.line, start: g.vert ? e.clientX : e.clientY, from: G.lines[ln.dataset.line][g.i]}; ln.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  body.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const k = G.data[G.side], g = drag.g, max = g.vert ? k.w : k.h;
+    const v = Math.max(0, Math.min(max, drag.from + ((g.vert ? e.clientX : e.clientY) - drag.start) / g.sc));
+    G.lines[drag.which][g.i] = Math.round(v * 2) / 2;
+    drag.ln.style[g.vert ? 'left' : 'top'] = ((v - (g.vert ? g.x0 : g.y0)) * g.sc).toFixed(1) + 'px';
+    $('#gRead').innerHTML = readout(); body.querySelectorAll('.gover i').forEach(x => x.remove()); body.querySelector('.gover').insertAdjacentHTML('beforeend', overLines());
+  });
+  const end = () => { drag = null; };
+  body.addEventListener('pointerup', end); body.addEventListener('pointercancel', end);
+  body.addEventListener('change', e => { if (e.target.matches('[data-gfile]') && e.target.files[0]) condPhoto(e.target.files[0]); });
+  body.addEventListener('click', async e => {
+    const t = e.target.closest('[data-gside],[data-gsaved],[data-gsave],[data-gc],[data-gpass],[data-gclear]'); if (!t) return;
+    const d = t.dataset;
+    if (d.gside) { G.side = d.gside; takeLines(); return renderCond(); }
+    if ('gsaved' in d) return condPhoto(null);
+    if ('gsave' in d) { if (await condSave({confirmed: true})) toast('Centering saved'); return; }
+    if (d.gc) { const k = G.data[G.side]; return condSave({user_corners: k.user_corners === d.gc ? '' : d.gc}); }
+    if ('gpass' in d) { try { replaceCard(await api(`/api/cards/${G.id}`, sendJSON('PUT', {pregrade_pass: true}))); toast('Ticked: passes pre-grade review'); render(); renderCond(); } catch (err) { fail(err); } return; }
+    if ('gclear' in d) { if (!confirm('Remove the condition checks and their close-up photos for this card?')) return;
+      try { await api('/api/grade/checks/' + G.id, {method: 'DELETE'}); delete V.grade[G.id]; gotCheck({front: null, back: null, summary: {state: 'open'}}); delete V.grade[G.id]; } catch (err) { fail(err); } }
+  });
+  dlg.addEventListener('close', () => { if (state.editing === G.id && $('#cardDlg').open) openEdit(G.id); else render(); });
+}
+window.gradeNote = c => V.grade[c.id];
+
 window.V2 = {
   V, ownership, finishOf, isTrueBase, batchSummary, enqueue, refreshBatches, wantList, pump,
   binder: renderBinder, sets: renderSets, scan: renderScan, review: renderReview,
   before() { V.own = {}; }, badge: updateBadge,
-  async init() { shell(); await loadQueue(); if (!RO) { await refreshBatches(); if (V.queue.length) pump(); } },
+  async init() { shell(); await loadQueue(); if (!RO) { condWire(); api('/api/grade/checks').then(g => { V.grade = g; render(); }).catch(() => {}); await refreshBatches(); if (V.queue.length) pump(); } },
 };
 })();
