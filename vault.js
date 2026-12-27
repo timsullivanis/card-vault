@@ -57,6 +57,37 @@ function ownership(key) {
   o.physical = o.slots.reduce((t, s) => t + s.copies.length, 0); o.versions = o.slots.reduce((t, s) => t + s.versions.size, 0);
   return V.own[key] = o;
 }
+/* Insert, autograph and variation checklists. A card fills one of these only when its number AND player match a
+   row; when the same number and player sit in two insert sets, the insert's name in the card's notes decides. */
+const KIND_NAME = {insert: 'Inserts', auto: 'Autographs', relic: 'Relics', variation: 'Variations'};
+function insertOwnership(key) {
+  if (V.own['i|' + key]) return V.own['i|' + key];
+  const rows = (state.inserts || []).filter(x => setKey(x) === key), subs = new Map(), idx = new Map();
+  for (const x of rows) {
+    const k = x.kind + '|' + x.subset; if (!subs.has(k)) subs.set(k, {kind: x.kind, name: x.subset, slots: []});
+    const slot = {x, copies: []}; subs.get(k).slots.push(slot);
+    const ik = normNum(x.card_number) + '|' + (x.kind === 'variation' ? 'v' : 'i'); if (!idx.has(ik)) idx.set(ik, []); idx.get(ik).push(slot);
+  }
+  const out = {subs: [...subs.values()], loose: [], hasList: rows.length > 0};
+  const names = x => String(x.player).split(' / ').map(nameKey);
+  for (const c of ownership(key).other) {
+    let m = (idx.get(normNum(c.card_number) + '|' + (isVar(c) ? 'v' : 'i')) || []).filter(sl => names(sl.x).includes(nameKey(c.player)));
+    if (m.length > 1) { const txt = nameKey(`${c.notes} ${c.variation} ${c.pattern}`).replace(/[^a-z0-9]/g, ''); const n = m.filter(sl => txt.includes(nameKey(sl.x.subset).replace(/[^a-z0-9]/g, ''))); m = n.length === 1 ? n : []; }
+    if (m.length === 1) m[0].copies.push(c); else out.loose.push(c);
+  }
+  for (const sb of out.subs) { sb.slots.sort((a, b) => numSort(a.x.card_number, b.x.card_number)); sb.have = sb.slots.filter(sl => sl.copies.length).length; }
+  out.subs.sort((a, b) => (b.have > 0) - (a.have > 0) || Object.keys(KIND_NAME).indexOf(a.kind) - Object.keys(KIND_NAME).indexOf(b.kind) || a.name.localeCompare(b.name));
+  return V.own['i|' + key] = out;
+}
+function insertSheet(i) {
+  const sb = insertOwnership(V.set).subs[i]; if (!sb) return;
+  V.order = sb.slots.flatMap(sl => sl.copies.map(c => c.id));
+  $('#sheetTitle').textContent = sb.name;
+  $('#sheetBody').innerHTML = `<p class="note" style="margin-top:0">${KIND_NAME[sb.kind]} · you have ${sb.have} of ${sb.slots.length}. Any finish counts.</p><div class="bgrid c3">${sb.slots.map(sl => sl.copies.length
+    ? tile(sl.copies.find(c => imgSrc(c.front_image_path)) || sl.copies[0], {qty: sl.copies.length})
+    : `<span class="bt"><span class="bt-img miss"><span class="bt-ph miss"><span class="n">#${esc(sl.x.card_number)}</span><b>${esc(sl.x.player)}</b><span>${esc(sl.x.team)}</span></span></span><span class="bt-cap"><b>#${esc(sl.x.card_number)} ${esc(sl.x.player)}</b><span>Missing</span></span></span>`).join('')}</div>`;
+  $('#sheetDlg').showModal();
+}
 const slotHas = (s, f) => f.mode === 'base' ? s.base : f.mode === 'finish' ? s.versions.has(f.finish) : s.any;
 // the Overview's "By set" row and the old checklist use the same counts
 setProgress = key => { const o = ownership(key); return o.hasList ? [o.any, o.total] : null; };
@@ -223,9 +254,18 @@ function renderSets() {
       : (f.filter === 'owned' ? v.owned : f.filter === 'missing' ? v.missing : v.slots).map(slotTile).join('');
     h += `<div class="bgrid c3">${body || '<div class="empty" style="grid-column:1/-1">Nothing here.</div>'}</div>`;
   }
-  if (o.other.length && ['all', 'owned'].includes(f.filter)) {
-    const groups = {}; for (const c of o.other) (groups[isVar(c) ? 'Variations' : c.card_type === 'Auto' ? 'Autographs' : c.card_type === 'Insert' ? 'Inserts' : 'Cards'] ||= []).push(c);
-    for (const [name, list] of Object.entries(groups)) h += `<div class="sec">${name}<span>${list.length} · no checklist loaded, so no missing list</span></div><div class="bgrid c3">${list.sort((a, b) => numSort(a.card_number, b.card_number)).map(c => tile(c)).join('')}</div>`;
+  const io = insertOwnership(V.set);
+  if (io.hasList && ['all', 'owned', 'missing'].includes(f.filter)) {
+    const row = (sb, n) => `<button class="insrow" data-ins="${n}"><span><b>${esc(sb.name)}</b><small>${KIND_NAME[sb.kind]}</small></span><span class="insn"><b>${sb.have}</b> of ${sb.slots.length}</span></button>`;
+    const mine = io.subs.map((sb, n) => [sb, n]).filter(([sb]) => sb.have), rest = io.subs.map((sb, n) => [sb, n]).filter(([sb]) => !sb.have);
+    h += `<div class="sec">Inserts and autographs<span>${plural(io.subs.length, 'checklist')} · tap one to see what you have and what is missing</span></div>
+      <div class="inslist">${mine.map(([sb, n]) => row(sb, n)).join('') || '<p class="note">You have none of these yet.</p>'}</div>
+      ${rest.length ? `<details class="insmore"><summary>${rest.length} more you have nothing from</summary><div class="inslist">${rest.map(([sb, n]) => row(sb, n)).join('')}</div></details>` : ''}`;
+  }
+  const loose = io.hasList ? io.loose : o.other;
+  if (loose.length && ['all', 'owned'].includes(f.filter)) {
+    const groups = {}; for (const c of loose) (groups[isVar(c) ? 'Variations' : c.card_type === 'Auto' ? 'Autographs' : c.card_type === 'Insert' ? 'Inserts' : 'Cards'] ||= []).push(c);
+    for (const [name, list] of Object.entries(groups)) h += `<div class="sec">${name}<span>${list.length} · ${io.hasList ? 'not matched to a checklist card' : 'no checklist loaded, so no missing list'}</span></div><div class="bgrid c3">${list.sort((a, b) => numSort(a.card_number, b.card_number)).map(c => tile(c)).join('')}</div>`;
   }
   h += `<div class="findbar dock"><input id="sfq" type="search" placeholder="Find a player or number in this set" value="${esc(f.q)}" aria-label="Search this set"></div>`;
   el().innerHTML = h;
@@ -428,11 +468,11 @@ const WHY = {
 };
 function findCards(q, hint) {
   q = q.trim().toLowerCase(); if (q.length < 2) return [];
-  return state.checklist.filter(x => `${x.card_number} ${x.player}`.toLowerCase().includes(q) || x.card_number.toLowerCase() === q)
+  return [...state.checklist, ...(state.inserts || [])].filter(x => `${x.card_number} ${x.player}`.toLowerCase().includes(q) || x.card_number.toLowerCase() === q)
     .sort((a, b) => (setKey(a) === hint ? 0 : 1) - (setKey(b) === hint ? 0 : 1)).slice(0, 8);
 }
-const candBtn = (x, on, extra = '') => `<button type="button" class="cand" aria-pressed="${on}" data-cand='${esc(JSON.stringify({year: x.year, brand_set: x.brand_set, card_number: x.card_number, player: x.player, team: x.team, subset: x.subset}))}'>
-  <span><b>#${esc(x.card_number)} ${esc(x.player)}</b><small>${esc(x.year)} ${esc(String(x.brand_set).replace(' Football', ''))} · ${esc(x.team)}${extra}</small></span></button>`;
+const candBtn = (x, on, extra = '') => `<button type="button" class="cand" aria-pressed="${on}" data-cand='${esc(JSON.stringify({year: x.year, brand_set: x.brand_set, card_number: x.card_number, player: x.player, team: x.team, subset: x.subset, kind: x.kind}))}'>
+  <span><b>#${esc(x.card_number)} ${esc(x.player)}</b><small>${esc(x.year)} ${esc(String(x.brand_set).replace(' Football', ''))} · ${esc(x.kind && x.kind !== 'set' ? x.subset : x.team)}${extra}</small></span></button>`;
 function reviewItem(i, b) {
   const cap = b.captures.find(c => c.id === i.capture_id) || {}, p = i.pick, key = p.year ? `${p.year}|${String(p.brand_set || '').toLowerCase()}` : V.set;
   const lay = JSON.parse(cap.layout || '{}'), rows = lay.rows || 3, cols = lay.cols || 3, r = Math.floor((i.slot - 1) / cols), c = (i.slot - 1) % cols;
@@ -564,7 +604,7 @@ async function onClick(e) {
   const t = e.target.closest('button,[data-id]'); if (!t) return;
   const d = t.dataset, rv = t.closest('[data-rv]');
   if (rv && d.cand) { const id = Number(rv.dataset.rv), x = JSON.parse(d.cand), i = V.batches.flatMap(b => b.items).find(y => y.id === id);
-    Object.assign(i.pick, {year: x.year, brand_set: x.brand_set, card_number: x.card_number, player: x.player, team: x.team, card_type: /rook/i.test(x.subset || '') ? 'Rookie' : 'Base'});
+    Object.assign(i.pick, {year: x.year, brand_set: x.brand_set, card_number: x.card_number, player: x.player, team: x.team, card_type: {auto: 'Auto', insert: 'Insert', relic: 'Insert'}[x.kind] || (/rook/i.test(x.subset || '') ? 'Rookie' : 'Base')});
     rv.querySelectorAll('.cand').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
   if (rv && d.finish) { const id = Number(rv.dataset.rv), i = V.batches.flatMap(b => b.items).find(y => y.id === id);
     let label = d.finish; if (label === '__other') { label = prompt('Type the finish exactly as you want it shown'); if (!label) return; }
@@ -582,6 +622,7 @@ async function onClick(e) {
     return;
   }
   if (d.putback !== undefined) { try { const r = await api('/api/scan/put-back', sendJSON('POST', {})); await reload(); toast(`${r.count} cards put back`); } catch (e) { fail(e); } return; }
+  if (d.ins !== undefined) return insertSheet(Number(d.ins));
   if (d.goset) { V.set = V.bset; V.sf.filter = d.goset; return setTab('sets'); }
   if (d.go) return setTab(d.go);
   if (d.bf) { if (d.bf === 'review') return setTab('review'); return setTab('scan'); }

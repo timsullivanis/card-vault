@@ -527,8 +527,10 @@ async function loadSnapshot() {
   if (!r.ok) throw new Error('Could not load the collection');
   return r.json();
 }
+// state.checklist holds the regular numbered sets only; insert, autograph and variation checklists live in state.inserts
+function splitList(rows) { state.inserts = rows.filter(x => x.kind && x.kind !== 'set'); return rows.filter(x => !x.kind || x.kind === 'set'); }
 function applySnapshot(s) {
-  Object.assign(state, {meta: s.meta, settings: s.settings, cards: s.cards, checklist: s.checklist, comps: s.comps || {}, snapshotAt: s.generated_at});
+  Object.assign(state, {meta: s.meta, settings: s.settings, cards: s.cards, checklist: splitList(s.checklist), comps: s.comps || {}, snapshotAt: s.generated_at});
 }
 async function api(path, opts) {
   const r = await fetch(path, opts);
@@ -1322,7 +1324,7 @@ $('#feeSel').onchange = async e => {
 
 /* ---------- sheet sync ---------- */
 async function reload() {
-  [state.cards, state.checklist] = await Promise.all([api('/api/cards'), api('/api/checklist')]);
+  [state.cards, state.checklist] = await Promise.all([api('/api/cards'), api('/api/checklist')]); state.checklist = splitList(state.checklist);
   render();
 }
 async function pollSync() {  // picks up cards Gemini added to the sheet, and edits made on another device
@@ -1393,6 +1395,7 @@ mobile.addEventListener('change', render);
     try {
       [state.meta, state.settings, state.cards, state.checklist, state.sync] = await Promise.all([api('/api/meta'), api('/api/settings'),
         api('/api/cards'), api('/api/checklist'), api('/api/sync')]);
+      state.checklist = splitList(state.checklist);
     } catch (e) {  // no backend here: this is the public copy
       applySnapshot(await loadSnapshot()); RO = true; document.body.classList.add('ro');
     }

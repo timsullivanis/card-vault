@@ -127,3 +127,8 @@ body[data-tab=binder] .syncbar,body[data-tab=sets] .syncbar,body[data-tab=scan] 
 .worth-n{font-size:34px;font-weight:800;line-height:1.1;margin:2px 0 8px}
 .worth-n small{font-size:13px;font-weight:500;opacity:.7;margin-left:8px}
 .bar2.two{background:#f2d48b55}.bar2.two i{background:#7be0a0}
+
+.inslist{display:grid;gap:6px;margin:0 0 10px}
+.insrow{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--panel);border:1px solid var(--line,#ffffff1a);border-radius:12px;padding:10px 12px;color:inherit;font:inherit;min-height:48px}
+.insrow small{display:block;opacity:.65;font-size:12px}.insn{white-space:nowrap;opacity:.9}.insn b{font-size:17px}
+.insmore summary{padding:10px 2px;cursor:pointer;opacity:.8}
