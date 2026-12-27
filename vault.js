@@ -72,7 +72,8 @@ function insertOwnership(key) {
   const names = x => String(x.player).split(' / ').map(nameKey);
   for (const c of ownership(key).other) {
     let m = (idx.get(normNum(c.card_number) + '|' + (isVar(c) ? 'v' : 'i')) || []).filter(sl => names(sl.x).includes(nameKey(c.player)));
-    if (m.length > 1) { const txt = nameKey(`${c.notes} ${c.variation} ${c.pattern}`).replace(/[^a-z0-9]/g, ''); const n = m.filter(sl => txt.includes(nameKey(sl.x.subset).replace(/[^a-z0-9]/g, ''))); m = n.length === 1 ? n : []; }
+    if (m.length > 1) { const txt = nameKey(`${c.notes} ${c.variation} ${c.pattern}`), sc = sl => nameKey(sl.x.subset).split(/[^a-z0-9]+/).filter(w => w && txt.includes(w)).length / nameKey(sl.x.subset).split(/[^a-z0-9]+/).filter(Boolean).length;
+      const best = Math.max(...m.map(sc)), n = m.filter(sl => sc(sl) === best); m = best > 0 && n.length === 1 ? n : []; }
     if (m.length === 1) m[0].copies.push(c); else out.loose.push(c);
   }
   for (const sb of out.subs) { sb.slots.sort((a, b) => numSort(a.x.card_number, b.x.card_number)); sb.have = sb.slots.filter(sl => sl.copies.length).length; }

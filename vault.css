@@ -132,3 +132,5 @@ body[data-tab=binder] .syncbar,body[data-tab=sets] .syncbar,body[data-tab=scan] 
 .insrow{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--panel);border:1px solid var(--line,#ffffff1a);border-radius:12px;padding:10px 12px;color:inherit;font:inherit;min-height:48px}
 .insrow small{display:block;opacity:.65;font-size:12px}.insn{white-space:nowrap;opacity:.9}.insn b{font-size:17px}
 .insmore summary{padding:10px 2px;cursor:pointer;opacity:.8}
+.bt-val{top:6px;bottom:auto}
+.bt-q{top:auto;bottom:6px}
