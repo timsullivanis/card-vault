@@ -451,20 +451,20 @@ function closeCam() { cam.stream?.getTracks().forEach(t => t.stop()); cam.stream
 function guideRect() {   // gold frame in video pixels and in screen pixels
   const v = $('#camVideo'), box = $('#cam').getBoundingClientRect(), vw = v.videoWidth || 1280, vh = v.videoHeight || 720;
   const k = Math.min(box.width / vw, box.height / vh), dw = vw * k, dh = vh * k, ox = (box.width - dw) / 2, oy = (box.height - dh) / 2;
-  const whole = V.scan.intent === 'add' && V.scan.mode === 'loose', ar = 5 / 7;
+  const whole = true, ar = 5 / 7;   // the whole view is kept: cards are found by their own edges, any way up
   let gw = dw * 0.94, gh = whole ? dh * 0.94 : gw / ar; if (gh > dh * 0.94) { gh = dh * 0.94; gw = whole ? gw : gh * ar; }
   const gx = ox + (dw - gw) / 2, gy = oy + (dh - gh) / 2;
   return {screen: {x: gx, y: gy, w: gw, h: gh}, video: {x: (gx - ox) / k, y: (gy - oy) / k, w: gw / k, h: gh / k}};
 }
 function layoutGuide() {
-  const g = $('#camGuide'), r = guideRect().screen, grid = V.scan.intent === 'fill' || V.scan.mode === 'page';
+  const g = $('#camGuide'), r = guideRect().screen, grid = false;
   Object.assign(g.style, {left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', gridTemplateColumns: grid ? 'repeat(3,1fr)' : '1fr'});
   const order = cam.side === 'back' ? [3, 2, 1, 6, 5, 4, 9, 8, 7] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
   g.innerHTML = grid ? order.map(n => `<b>${n}</b>`).join('') : '';
 }
 function camLabel() {
   const b = curBatch(), s = V.scan;
-  $('#camInfo').textContent = cam.side === 'back' ? `Back of ${b.lastPage || 'the last page'} (flip the page over)` : s.intent === 'fill' ? `Photos for ${s.fillPage}` : s.mode === 'page' ? `Next: ${b.tag}-P${b.n + 1}` : `${b.tag} · ${b.n} taken`;
+  $('#camInfo').textContent = cam.side === 'back' ? `Back of ${b.lastPage || 'the last page'} (flip the page over)` : s.intent === 'fill' ? `Photos for ${s.fillPage}` : s.mode === 'page' ? `Whole page in view, any way up · next: ${b.tag}-P${b.n + 1}` : `${b.tag} · ${b.n} taken`;
   $('#camBack').hidden = !(s.intent === 'add' && s.mode === 'page' && b.lastFront && cam.side === 'front');
   $('#camBack').textContent = 'Back of this page';
 }
@@ -499,9 +499,9 @@ const WHY = {
   unreadable: 'Could not read a name on this card', unsure_name: 'The name is only a rough match', close_call: 'Two players fit what was read',
   several_cards: 'This player has more than one card in the set', other_brand: 'This looks like a different brand from the set you chose', other_set: 'This player is not in the set you chose',
   looks_insert: 'This looks like an insert, not the regular card', repeat_in_batch: 'The same card appears twice in this batch: a second copy, or the same card photographed twice?',
-  already_have: 'You already have this card with a photo: a second copy, or the same one?', which_copy: 'You have more than one copy without a photo. Which one is this?',
+  already_have: 'You already have this card with a photo: a second copy, or the same one?', which_copy: 'You have more than one copy without a photo. Which one is this?', number_differs: 'You have this player in this set logged under a different number. Is this that card?',
   photo_differs: 'The photo does not look like the card logged in this slot', no_record_here: 'No card is logged in this slot', record_but_empty: 'A card is logged here but the pocket looks empty',
-  two_records_here: 'Two cards are logged in this slot', cards_not_found: 'Could not find separate cards in this photo', name_not_read: '',
+  two_records_here: 'Two cards are logged in this slot', cards_not_found: 'Could not find separate cards in this photo', not_on_checklist: 'Not on a loaded checklist. This is what could be read off the card', number_not_read: 'Name and year fit this card, but the number on the back was not read', several_sets: 'The name and year fit more than one set', name_not_read: '',
 };
 function findCards(q, hint) {
   q = q.trim().toLowerCase(); if (q.length < 2) return [];
@@ -515,9 +515,12 @@ function reviewItem(i, b) {
   const lay = JSON.parse(cap.layout || '{}'), rows = lay.rows || 3, cols = lay.cols || 3, r = Math.floor((i.slot - 1) / cols), c = (i.slot - 1) % cols;
   const copies = p.card_number ? state.cards.filter(x => setKey(x) === key && normNum(x.card_number) === normNum(p.card_number) && nameKey(x.player) === nameKey(p.player) && live(x)) : [];
   const fill = b.intent === 'fill', rec = state.cards.find(x => x.id === i.link_id);
+  if (!fill && rec && !copies.includes(rec)) copies.push(rec);
+  const q = i.box.quad, xs = q && q.map(z => z[0]), ys = q && q.map(z => z[1]);
+  const spot = q && cap.w ? `left:${Math.max(0, Math.min(...xs) / cap.w * 100)}%;top:${Math.max(0, Math.min(...ys) / cap.h * 100)}%;width:${(Math.max(...xs) - Math.min(...xs)) / cap.w * 100}%;height:${(Math.max(...ys) - Math.min(...ys)) / cap.h * 100}%` : `left:${c / cols * 100}%;top:${r / rows * 100}%;width:${100 / cols}%;height:${100 / rows}%`;
   return `<div class="rv" data-rv="${i.id}"><div class="rv-top">
     <div class="rv-img"><img src="/scans/${esc(i.crop)}?${i.box.rot || 0}" alt="" data-zoom>${i.back_crop ? `<img src="/scans/${esc(i.back_crop)}" alt="" data-zoom style="margin-top:6px">` : ''}
-      ${cap.kind === 'page' ? `<div class="rv-page"><img src="/scans/${esc(cap.file)}" alt="" loading="lazy"><i style="left:${c / cols * 100}%;top:${r / rows * 100}%;width:${100 / cols}%;height:${100 / rows}%"></i></div>` : ''}</div>
+      ${cap.kind === 'page' ? `<div class="rv-page"><img src="/scans/${esc(cap.file)}" alt="" loading="lazy"><i style="${spot}"></i></div>` : ''}</div>
     <div style="flex:1;min-width:0"><div class="rv-why">${esc(WHY[i.reason] || 'Needs a look')}</div>
       <span class="sub">${esc(cap.page || b.page || '')} · slot ${i.slot}${i.ocr.length ? ' · read: “' + esc(i.ocr.slice(0, 4).join(' / ')) + '”' : ' · no text read'}</span>
       ${fill ? (rec ? `<p class="note">Logged here: <b style="color:var(--text)">#${esc(rec.card_number)} ${esc(rec.player)}</b> (${esc(rec.gemini_ref || 'id ' + rec.id)}).</p>` : '')
@@ -527,7 +530,7 @@ function reviewItem(i, b) {
     ${fill ? '' : `<details class="fin" style="margin-top:10px;border-color:var(--line)" ${p.serial_num || p.back_stamp || V.fin['i' + i.id] ? 'open' : ''}><summary><b style="display:inline">Finish: not confirmed</b> <span class="muted">tap to choose now, or confirm it later</span></summary>${finBlock('i' + i.id, p.finish_state === 'confirmed' ? finishOf(p) : '')}${finishPicker(key, p.serial_num, p.back_stamp, p.finish_state === 'confirmed' ? finishOf(p) : '')}
       <input type="text" data-serial placeholder="Serial stamp, e.g. 23/30" value="${esc(p.serial_num || '')}"></details>`}
     <div class="rv-acts">${fill ? (rec ? `<button class="btn primary" data-act="photo">Attach to ${esc(rec.player)} anyway</button>` : '') + '<button class="btn" data-act="tonew">Add as a new card</button>'
-      : `<button class="btn primary" data-act="add">${copies.length ? 'Add another copy' : 'Add card'}</button>${copies.map(x => `<button class="btn" data-act="link" data-link="${x.id}">It is my ${esc(finishOf(x))}${x.serial_num ? ' ' + esc(x.serial_num) : ''} (${esc(x.gemini_ref || 'id ' + x.id)})</button>`).join('')}`}
+      : `<button class="btn primary" data-act="add">${copies.length ? 'Add another copy' : 'Add card'}</button>${copies.map(x => `<button class="btn" data-act="link" data-link="${x.id}">It is my ${normNum(x.card_number) !== normNum(p.card_number) ? '#' + esc(x.card_number) + ' ' : ''}${esc(finishOf(x))}${x.serial_num ? ' ' + esc(x.serial_num) : ''} (${esc(x.gemini_ref || 'id ' + x.id)})</button>`).join('')}`}
       <button class="btn" data-act="skip">Skip</button><button class="btn" data-act="rot">Rotate</button><label class="btn" style="color:var(--text);display:inline-flex;align-items:center">Retake<input type="file" accept="image/*" capture="environment" data-retake hidden></label></div></div>`;
 }
 function renderReview() {
