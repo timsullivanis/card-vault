@@ -74,6 +74,12 @@ function insertOwnership(key) {
     let m = (idx.get(normNum(c.card_number) + '|' + (isVar(c) ? 'v' : 'i')) || []).filter(sl => names(sl.x).includes(nameKey(c.player)));
     if (m.length > 1) { const txt = nameKey(`${c.notes} ${c.variation} ${c.pattern}`), sc = sl => nameKey(sl.x.subset).split(/[^a-z0-9]+/).filter(w => w && txt.includes(w)).length / nameKey(sl.x.subset).split(/[^a-z0-9]+/).filter(Boolean).length;
       const best = Math.max(...m.map(sc)), n = m.filter(sl => sc(sl) === best); m = best > 0 && n.length === 1 ? n : []; }
+    if (!m.length && !isVar(c)) {   // relics often print a code (RGR-OHN) where the checklist uses a plain number: go by player plus the set's name in the notes
+      const txt = nameKey(c.notes), words = sl => nameKey(sl.x.subset).split(/[^a-z0-9]+/).filter(Boolean);
+      const cand = out.subs.filter(sb => sb.kind !== 'variation').flatMap(sb => sb.slots).filter(sl => names(sl.x).includes(nameKey(c.player)) && words(sl).every(w => txt.includes(w)));
+      const top = Math.max(0, ...cand.map(sl => words(sl).length)), best = cand.filter(sl => words(sl).length === top);
+      if (best.length === 1 && /[a-z]/i.test(c.card_number || 'x')) m = best;
+    }
     if (m.length === 1) m[0].copies.push(c); else out.loose.push(c);
   }
   for (const sb of out.subs) { sb.slots.sort((a, b) => numSort(a.x.card_number, b.x.card_number)); sb.have = sb.slots.filter(sl => sl.copies.length).length; }
