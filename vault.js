@@ -202,7 +202,7 @@ function lookFor(labels, run, stamp, backSeen) {
   if (hasBase && !stamp) steps.push(`<b>Read the small print on the back</b>, near the card number${backSeen ? ' (I could not find it in your photo)' : ''}. If it says REFRACTOR or names a parallel, it is not base. Base has no such word.`);
   if (hasBase) steps.push(`<b>Tilt it under a light.</b> ${TELLS.Base} Any rainbow or pattern means a parallel.`);
   const pats = [...new Set(c.filter(x => x.label !== 'Base').map(x => x.pattern))];
-  if (pats.length > 1 || (pats.length === 1 && !hasBase && pats[0] !== 'Refractor')) for (const p of pats) { const t = tellFor(p); if (t) steps.push(`<b>${esc(p)}:</b> ${t}`); }
+  for (const p of pats) { const t = tellFor(p); if (t) steps.push(`<b>${esc(p)}:</b> ${t}`); }
   const cols = [...new Set(c.filter(x => x.color && !['Silver', 'Brown'].includes(x.color)).map(x => x.color))];
   if (cols.length > 1) steps.push(`<b>Check the border colour in daylight</b>, not under a warm lamp: ${cols.map(esc).join(' or ')}. Gold and orange, or blue and purple, are the pairs that get mixed up; the serial number settles it.`);
   if (!steps.length) return '';
@@ -604,7 +604,8 @@ function reviewItem(i, b) {
       ${rec ? `<p class="note">Logged here: <b style="color:var(--text)">#${esc(rec.card_number)} ${esc(rec.player)}</b> (${esc(rec.gemini_ref || 'id ' + rec.id)}).</p>` : ''}</div></div>
     <div class="rv-acts">${rec ? `<button class="btn primary" data-act="photo">Attach to ${esc(rec.player)} anyway</button>` : ''}<button class="btn" data-act="tonew">Add as a new card</button></div><div class="rv-tools">${tools}</div></div>`;
   // one clear answer per card: Confirm files it and takes it off the list
-  const known = !!(p.card_number || p.player), noPhoto = copies.filter(x => !imgSrc(x.front_image_path));
+  const claimed = new Set(b.items.filter(y => y.id !== i.id && y.link_id && y.state === 'clear').map(y => y.link_id));   // copies other pockets of this batch settled on
+  const known = !!(p.card_number || p.player), noPhoto = copies.filter(x => !imgSrc(x.front_image_path) && !claimed.has(x.id));
   const copyName = x => `${normNum(x.card_number) !== normNum(p.card_number) ? '#' + esc(x.card_number) + ' ' : ''}${esc(finishOf(x))}${x.serial_num ? ' ' + esc(x.serial_num) : ''} (${esc(x.gemini_ref || 'id ' + x.id)})`;
   const mixed = new Set(noPhoto.map(finishOf)).size > 1;
   const target = mixed && i.reason === 'which_copy' ? null : rec && noPhoto.includes(rec) ? rec : noPhoto.length === 1 ? noPhoto[0] : null;
