@@ -576,10 +576,15 @@ const WHY = {
   photo_differs: 'The photo does not look like the card logged in this slot', no_record_here: 'No card is logged in this slot', record_but_empty: 'A card is logged here but the pocket looks empty',
   two_records_here: 'Two cards are logged in this slot', cards_not_found: 'Could not find separate cards in this photo', not_on_checklist: 'Not on a loaded checklist. This is what could be read off the card', number_not_read: 'Name and year fit this card, but the number on the back was not read', several_sets: 'The name and year fit more than one set', name_not_read: '',
 };
-function findCards(q, hint) {
-  q = q.trim().toLowerCase(); if (q.length < 2) return [];
-  return [...state.checklist, ...(state.inserts || [])].filter(x => `${x.card_number} ${x.player}`.toLowerCase().includes(q) || x.card_number.toLowerCase() === q)
-    .sort((a, b) => (setKey(a) === hint ? 0 : 1) - (setKey(b) === hint ? 0 : 1)).slice(0, 8);
+function findCards(q, hint) {   // plain words in any order: "troy aikman fleer ultra 138", "aikman 138", "138"
+  const STOP = new Set(['from', 'card', 'cards', 'number', 'no', 'the', 'of', 'a', 'an', 'series', 'set', 'and', 'is', 'this', 'football']);
+  const words = q.toLowerCase().replace(/[^a-z0-9' -]/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w));
+  if (!words.length || words.join('').length < 2) return [];
+  const score = x => { const num = String(x.card_number).toLowerCase(), name = String(x.player).toLowerCase(), rest = `${x.year} ${x.brand_set} ${x.subset || ''}`.toLowerCase();
+    let s = 0, nameHit = false, numHit = false;
+    for (const w of words) { if (w === num || w === '#' + num) { s += 3; numHit = true; } else if (name.split(/\s+/).some(n => n.startsWith(w)) ) { s += 2; nameHit = true; } else if (rest.includes(w)) s += 1; else s -= 1; }
+    return nameHit || numHit ? s + (setKey(x) === hint ? 0.5 : 0) : 0; };
+  return [...state.checklist, ...(state.inserts || [])].map(x => [score(x), x]).filter(([s]) => s >= 2).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([, x]) => x);
 }
 const candBtn = (x, on, extra = '') => `<button type="button" class="cand" aria-pressed="${on}" data-cand='${esc(JSON.stringify({year: x.year, brand_set: x.brand_set, card_number: x.card_number, player: x.player, team: x.team, subset: x.subset, kind: x.kind}))}'>
   <span><b>#${esc(x.card_number)} ${esc(x.player)}</b><small>${esc(x.year)} ${esc(String(x.brand_set).replace(' Football', ''))} · ${esc(x.kind && x.kind !== 'set' ? x.subset : x.team)}${extra}</small></span></button>`;
@@ -617,7 +622,7 @@ function reviewItem(i, b) {
     ${main}
     <details class="rv-more" ${known && !['several_sets', 'several_cards', 'close_call'].includes(i.reason) ? '' : 'open'}><summary>${known ? 'Not this card? Change it' : 'Choose the card'}</summary>
       <div data-cands>${i.candidates.slice(0, 4).map(x => candBtn(x, x.card_number === p.card_number && x.player === p.player && String(x.brand_set) === String(p.brand_set), x.back ? ' · confirmed by the back' : x.score >= 0.99 ? ' · name matches' : ' · close match')).join('')}</div>
-      <input type="search" data-find placeholder="Search the checklists by player or number"><div data-found></div>
+      <input type="search" data-find placeholder="Search: player, set, number (aikman ultra 138)"><div data-found></div>
       ${others ? `<div class="rv-tools">${others}</div>` : ''}</details>
     <details class="fin rv-more" ${finOpen ? 'open' : ''}><summary>Finish: ${p.finish_state === 'confirmed' ? esc(finishOf(p)) : 'not confirmed'} <span class="muted">${p.finish_state === 'confirmed' ? '' : '(optional now, you can confirm it later)'}</span></summary>${finBlock('i' + i.id, p.finish_state === 'confirmed' ? finishOf(p) : '')}${finishPicker(key, p.serial_num, p.back_stamp, p.finish_state === 'confirmed' ? finishOf(p) : '')}
       <input type="text" data-serial placeholder="Serial stamp, e.g. 23/30" value="${esc(p.serial_num || '')}"></details>
@@ -727,7 +732,7 @@ function onInput(e) {
   const t = e.target;
   if (t.id === 'bq') { V.bq = t.value; clearTimeout(onInput.t); onInput.t = setTimeout(() => { renderBinder(); const i = $('#bq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 180); }
   if (t.id === 'sfq') { V.sf.q = t.value; clearTimeout(onInput.t); onInput.t = setTimeout(() => { renderSets(); const i = $('#sfq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 180); }
-  if (t.matches('[data-find]')) { const box = t.closest('.rv').querySelector('[data-found]'); box.innerHTML = findCards(t.value, V.set).map(x => candBtn(x, false)).join(''); }
+  if (t.matches('[data-find]')) { const box = t.closest('.rv').querySelector('[data-found]'); const got = findCards(t.value, V.set); box.innerHTML = got.map(x => candBtn(x, false)).join('') || (t.value.trim().length > 2 ? '<p class="note">No card found. Try just the last name and the card number, like "aikman 138".</p>' : ''); }
 }
 function onChange(e) {
   const t = e.target;
