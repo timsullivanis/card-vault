@@ -581,26 +581,43 @@ function reviewItem(i, b) {
   if (!fill && rec && !copies.includes(rec)) copies.push(rec);
   const q = i.box.quad, xs = q && q.map(z => z[0]), ys = q && q.map(z => z[1]);
   const spot = q && cap.w ? `left:${Math.max(0, Math.min(...xs) / cap.w * 100)}%;top:${Math.max(0, Math.min(...ys) / cap.h * 100)}%;width:${(Math.max(...xs) - Math.min(...xs)) / cap.w * 100}%;height:${(Math.max(...ys) - Math.min(...ys)) / cap.h * 100}%` : `left:${c / cols * 100}%;top:${r / rows * 100}%;width:${100 / cols}%;height:${100 / rows}%`;
-  return `<div class="rv" data-rv="${i.id}"><div class="rv-top">
-    <div class="rv-img"><img src="/scans/${esc(i.crop)}?${i.box.rot || 0}" alt="" data-zoom>${i.back_crop ? `<img src="/scans/${esc(i.back_crop)}" alt="" data-zoom style="margin-top:6px">` : ''}
-      ${cap.kind === 'page' ? `<div class="rv-page"><img src="/scans/${esc(cap.file)}" alt="" loading="lazy"><i style="${spot}"></i></div>` : ''}</div>
-    <div style="flex:1;min-width:0"><div class="rv-why">${esc(WHY[i.reason] || 'Needs a look')}</div>
-      <span class="sub">${esc(cap.page || b.page || '')} · slot ${i.slot}${i.ocr.length ? ' · read: “' + esc(i.ocr.slice(0, 4).join(' / ')) + '”' : ' · no text read'}</span>
-      ${fill ? (rec ? `<p class="note">Logged here: <b style="color:var(--text)">#${esc(rec.card_number)} ${esc(rec.player)}</b> (${esc(rec.gemini_ref || 'id ' + rec.id)}).</p>` : '')
-        : `<div data-cands>${i.candidates.slice(0, 4).map(x => candBtn(x, x.card_number === p.card_number && x.player === p.player && String(x.brand_set) === String(p.brand_set), x.back ? ' · confirmed by the back' : x.score >= 0.99 ? ' · name matches' : ' · close match')).join('')}</div>
-        <input type="search" data-find placeholder="Search the checklists by player or number"><div data-found></div>`}
+  const pics = `<div class="rv-img"><img src="/scans/${esc(i.crop)}?${i.box.rot || 0}" alt="" data-zoom>${i.back_crop ? `<img src="/scans/${esc(i.back_crop)}" alt="" data-zoom style="margin-top:6px">` : ''}
+      ${cap.kind === 'page' ? `<div class="rv-page"><img src="/scans/${esc(cap.file)}" alt="" loading="lazy"><i style="${spot}"></i></div>` : ''}</div>`;
+  const where = `<span class="sub">${esc(cap.page || b.page || '')} · slot ${i.slot}</span>`;
+  const tools = `<button class="btn small" data-act="skip">Skip this pocket</button><button class="btn small" data-act="rot">Rotate photo</button><label class="btn small" style="color:var(--text);display:inline-flex;align-items:center">Retake<input type="file" accept="image/*" capture="environment" data-retake hidden></label>`;
+  if (fill) return `<div class="rv" data-rv="${i.id}"><div class="rv-top">${pics}<div style="flex:1;min-width:0"><div class="rv-why">${esc(WHY[i.reason] || 'Needs a look')}</div>${where}
+      ${rec ? `<p class="note">Logged here: <b style="color:var(--text)">#${esc(rec.card_number)} ${esc(rec.player)}</b> (${esc(rec.gemini_ref || 'id ' + rec.id)}).</p>` : ''}</div></div>
+    <div class="rv-acts">${rec ? `<button class="btn primary" data-act="photo">Attach to ${esc(rec.player)} anyway</button>` : ''}<button class="btn" data-act="tonew">Add as a new card</button></div><div class="rv-tools">${tools}</div></div>`;
+  // one clear answer per card: Confirm files it and takes it off the list
+  const known = !!(p.card_number || p.player), noPhoto = copies.filter(x => !imgSrc(x.front_image_path));
+  const copyName = x => `${normNum(x.card_number) !== normNum(p.card_number) ? '#' + esc(x.card_number) + ' ' : ''}${esc(finishOf(x))}${x.serial_num ? ' ' + esc(x.serial_num) : ''} (${esc(x.gemini_ref || 'id ' + x.id)})`;
+  const target = rec && noPhoto.includes(rec) ? rec : noPhoto.length === 1 ? noPhoto[0] : null;
+  let main, others = '';
+  if (!known) main = '<p class="note" style="margin:8px 0 0">Choose the card below, then confirm.</p>';
+  else if (target) { main = `<button class="btn primary rv-go" data-act="link" data-link="${target.id}">✓ Confirm<small>Adds this photo to the card you already have logged: ${copyName(target)}</small></button>`;
+    others = noPhoto.filter(x => x !== target).map(x => `<button class="btn small" data-act="link" data-link="${x.id}">It is my other copy: ${copyName(x)}</button>`).join('') + '<button class="btn small" data-act="add">It is an extra copy, add it</button>'; }
+  else if (noPhoto.length > 1) main = `<p class="note" style="margin:8px 0 4px">You have ${noPhoto.length} of this card logged. Which one is this?</p>${noPhoto.map(x => `<button class="btn primary rv-go" data-act="link" data-link="${x.id}">✓ This is my ${copyName(x)}</button>`).join('')}<button class="btn small" data-act="add" style="margin-top:6px">None of these, add it as another copy</button>`;
+  else main = `<button class="btn primary rv-go" data-act="add">✓ Confirm<small>${copies.length ? 'Adds it as another copy (the one you have already has a photo)' : 'Adds this card to your collection'}</small></button>`;
+  const finOpen = p.serial_num || p.back_stamp || V.fin['i' + i.id];
+  return `<div class="rv" data-rv="${i.id}"><div class="rv-top">${pics}
+    <div style="flex:1;min-width:0">
+      <div class="rv-name">${known ? `<b>#${esc(p.card_number || '?')} ${esc(p.player || 'Unknown player')}</b><small>${esc(p.year || '')} ${esc(String(p.brand_set || '').replace(' Football', ''))}${p.team ? ' · ' + esc(p.team) : ''}</small>` : '<b>Which card is this?</b>'}</div>
+      <div class="rv-why">${esc(WHY[i.reason] || 'Needs a look')}</div>${where}
     </div></div>
-    ${fill ? '' : `<details class="fin" style="margin-top:10px;border-color:var(--line)" ${p.serial_num || p.back_stamp || V.fin['i' + i.id] ? 'open' : ''}><summary><b style="display:inline">Finish: not confirmed</b> <span class="muted">tap to choose now, or confirm it later</span></summary>${finBlock('i' + i.id, p.finish_state === 'confirmed' ? finishOf(p) : '')}${finishPicker(key, p.serial_num, p.back_stamp, p.finish_state === 'confirmed' ? finishOf(p) : '')}
-      <input type="text" data-serial placeholder="Serial stamp, e.g. 23/30" value="${esc(p.serial_num || '')}"></details>`}
-    <div class="rv-acts">${fill ? (rec ? `<button class="btn primary" data-act="photo">Attach to ${esc(rec.player)} anyway</button>` : '') + '<button class="btn" data-act="tonew">Add as a new card</button>'
-      : `<button class="btn primary" data-act="add">${copies.length ? 'Add another copy' : 'Add card'}</button>${copies.map(x => `<button class="btn" data-act="link" data-link="${x.id}">It is my ${normNum(x.card_number) !== normNum(p.card_number) ? '#' + esc(x.card_number) + ' ' : ''}${esc(finishOf(x))}${x.serial_num ? ' ' + esc(x.serial_num) : ''} (${esc(x.gemini_ref || 'id ' + x.id)})</button>`).join('')}`}
-      <button class="btn" data-act="skip">Skip</button><button class="btn" data-act="rot">Rotate</button><label class="btn" style="color:var(--text);display:inline-flex;align-items:center">Retake<input type="file" accept="image/*" capture="environment" data-retake hidden></label></div></div>`;
+    ${main}
+    <details class="rv-more" ${known ? '' : 'open'}><summary>${known ? 'Not this card? Change it' : 'Choose the card'}</summary>
+      <div data-cands>${i.candidates.slice(0, 4).map(x => candBtn(x, x.card_number === p.card_number && x.player === p.player && String(x.brand_set) === String(p.brand_set), x.back ? ' · confirmed by the back' : x.score >= 0.99 ? ' · name matches' : ' · close match')).join('')}</div>
+      <input type="search" data-find placeholder="Search the checklists by player or number"><div data-found></div>
+      ${others ? `<div class="rv-tools">${others}</div>` : ''}</details>
+    <details class="fin rv-more" ${finOpen ? 'open' : ''}><summary>Finish: ${p.finish_state === 'confirmed' ? esc(finishOf(p)) : 'not confirmed'} <span class="muted">${p.finish_state === 'confirmed' ? '' : '(optional now, you can confirm it later)'}</span></summary>${finBlock('i' + i.id, p.finish_state === 'confirmed' ? finishOf(p) : '')}${finishPicker(key, p.serial_num, p.back_stamp, p.finish_state === 'confirmed' ? finishOf(p) : '')}
+      <input type="text" data-serial placeholder="Serial stamp, e.g. 23/30" value="${esc(p.serial_num || '')}"></details>
+    <div class="rv-tools">${tools}</div></div>`;
 }
 function renderReview() {
   const open = V.batches.filter(b => !b.undone_at).flatMap(b => b.items.filter(i => i.state === 'review').map(i => [i, b]));
   const unknown = state.cards.filter(c => c.finish_state === 'unknown' && live(c));
   const flags = allSets().flatMap(([k]) => ownership(k).review);
-  let h = `<div class="sec" style="padding-top:4px">From your scans<span>${open.length}</span></div>` + (open.map(([i, b]) => reviewItem(i, b)).join('') || '<p class="note">Nothing waiting. Cards the scanner is sure about never come here.</p>');
+  let h = `<div class="sec" style="padding-top:4px">From your scans<span>${open.length}</span></div>${open.length ? `<p class="note" style="margin-top:0">${open.length} to check. Look at the photo, tap Confirm if the name is right, and it leaves this list.</p>` : ''}` + (open.map(([i, b]) => reviewItem(i, b)).join('') || '<p class="note">Nothing waiting. Cards the scanner is sure about never come here.</p>');
   h += `<div class="sec">Finish to confirm<span>${unknown.length}</span></div>` + (unknown.length ? `<p class="note">These are saved and count toward Any finish. They do not count as True base until you confirm what they are.</p>${accLine()}${unknown.map(c => `<div class="rv" data-fc="${c.id}"><div class="rv-top"><div class="rv-img fcimg">${tile(c, {flag: 'finish?'})}</div><div style="flex:1;min-width:0">${finBlock('c' + c.id, '') || '<span class="sub">' + (imgSrc(c.front_image_path) ? 'Working out the likeliest finishes…' : 'No photo, so nothing to go on. Open the card to choose.') + '</span>'}<div class="rv-acts"><button class="btn small" data-id="${c.id}">All finishes</button></div></div></div></div>`).join('')}` : '<p class="note">None.</p>');
   h += `<div class="sec">Records to check<span>${flags.length}</span></div>` + (flags.map(r => `<div class="rv"><div class="rv-why">${esc(r.why)}</div><span class="sub">${esc(setName(setKey(r.c)))} · ${esc(r.c.gemini_ref || 'id ' + r.c.id)} · ${esc(r.c.page_or_slot || 'no slot')}</span>
     <p class="note">Nothing has been changed. This card fills no checklist slot until you look at it and correct the number or the player.</p><div class="rv-acts"><button class="btn" data-id="${r.c.id}">Open card</button></div></div>`).join('') || '<p class="note">None.</p>');
@@ -619,7 +636,8 @@ async function resolveItem(id, act, node, link) {
     if (act === 'add' && !pick.card_number && !pick.player) return toast('Choose the card first, or search for it', true);
     await api(`/api/scan/items/${id}`, sendJSON('PUT', {pick, action, link_id, state: 'clear'}));
     await api(`/api/scan/batches/${b.id}/save`, sendJSON('POST', {ids: [id]}));
-    toast(action === 'skip' ? 'Skipped' : action === 'add' ? 'Added' : 'Photo attached');
+    const left = V.batches.filter(x => !x.undone_at).reduce((t, x) => t + x.items.filter(y => y.state === 'review' && y.id !== id).length, 0);
+    toast((action === 'skip' ? 'Skipped' : action === 'add' ? 'Confirmed and added' : 'Confirmed, photo attached') + (left ? ` · ${left} left` : ' · all done'));
     await reload(); await refreshBatches();
   } catch (e) { fail(e); }
 }
@@ -716,7 +734,7 @@ async function onClick(e) {
   const d = t.dataset, rv = t.closest('[data-rv]');
   if (rv && d.cand) { const id = Number(rv.dataset.rv), x = JSON.parse(d.cand), i = V.batches.flatMap(b => b.items).find(y => y.id === id);
     Object.assign(i.pick, {year: x.year, brand_set: x.brand_set, card_number: x.card_number, player: x.player, team: x.team, card_type: {auto: 'Auto', insert: 'Insert', relic: 'Insert'}[x.kind] || (/rook/i.test(x.subset || '') ? 'Rookie' : 'Base')});
-    rv.querySelectorAll('.cand').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
+    i.link_id = null; i.reason = i.reason || 'chosen'; draw(); return; }   // redraw so the name and the Confirm button show the card just chosen
   if (rv && d.finish) { const id = Number(rv.dataset.rv), i = V.batches.flatMap(b => b.items).find(y => y.id === id);
     let label = d.finish; if (label === '__other') { label = prompt('Type the finish exactly as you want it shown'); if (!label) return; }
     Object.assign(i.pick, finishFields(label), {finish_state: 'confirmed'}); rv.querySelectorAll('[data-finish]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
