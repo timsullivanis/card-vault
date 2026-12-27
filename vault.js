@@ -72,8 +72,11 @@ function insertOwnership(key) {
   const names = x => String(x.player).split(' / ').map(nameKey);
   for (const c of ownership(key).other) {
     let m = (idx.get(normNum(c.card_number) + '|' + (isVar(c) ? 'v' : 'i')) || []).filter(sl => names(sl.x).includes(nameKey(c.player)));
-    if (m.length > 1) { const txt = `${c.notes} ${c.variation} ${c.pattern}`.toLowerCase(), ws = sl => String(sl.x.subset).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), sc = sl => ws(sl).filter(w => txt.includes(w)).length / ws(sl).length;
-      const best = Math.max(...m.map(sc)), n = m.filter(sl => sc(sl) === best); m = best > 0 && n.length === 1 ? n : []; }
+    if (m.length > 1) {   // what the card's own finish field says outranks the free-text notes
+      const ws = sl => String(sl.x.subset).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const pickBy = txt => { const sc = sl => ws(sl).filter(w => !['base', 'cards', 'rookie', 'rookies', 'chrome', 'variation'].includes(w) && txt.includes(w)).length;
+        const best = Math.max(...m.map(sc)), n = m.filter(sl => sc(sl) === best); return best > 0 && n.length === 1 ? n : null; };
+      m = pickBy(`${c.variation} ${c.pattern}`.toLowerCase()) || pickBy(String(c.notes).toLowerCase()) || []; }
     if (!m.length && !isVar(c)) {   // relics often print a code (RGR-OHN) where the checklist uses a plain number: go by player plus the set's name in the notes
       const txt = nameKey(c.notes), words = sl => nameKey(sl.x.subset).split(/[^a-z0-9]+/).filter(Boolean);
       const cand = out.subs.filter(sb => sb.kind !== 'variation').flatMap(sb => sb.slots).filter(sl => names(sl.x).includes(nameKey(c.player)) && words(sl).every(w => txt.includes(w)));
@@ -119,6 +122,32 @@ function finishFields(label) {
   if (pat === 'Red/White/Blue Refractor') return {color: 'Red/White/Blue', pattern: 'Refractor'};
   const col = label.slice(0, label.length - pat.length).trim();
   return {color: col || (['Refractor', 'X-Fractor', 'RayWave', 'Prism'].includes(pat) ? 'Silver' : pat === 'Football Leather' ? 'Brown' : ''), pattern: pat};
+}
+/* ---------- finish identification: ranked suggestions with the reasons, never a silent decision ---------- */
+V.fin = {}; V.finAsked = new Set(); V.finAcc = {};
+function finChoices(key) {
+  const chrome = /topps chrome/.test(key);
+  return finishChoices(key).filter(l => l !== 'Finish not confirmed').map(l => { const f = finishFields(l);
+    const own = state.cards.find(c => setKey(c) === key && c.print_run && c.finish_state !== 'unknown' && finishOf(c) === l);
+    return {label: l, color: f.color, pattern: f.pattern, run: own ? Number(own.print_run) : chrome && f.pattern !== 'Base' ? (RUNS[l.split(' ')[0].toLowerCase()] || 0) : 0}; });
+}
+async function askFinish(targets) {   // targets: [{item_id, key} | {card_id, key}]
+  const fresh = targets.filter(t => !V.finAsked.has(t.item_id ? 'i' + t.item_id : 'c' + t.card_id)).slice(0, 40);
+  if (!fresh.length || RO) return false;
+  const sets = {}; for (const t of fresh) { V.finAsked.add(t.item_id ? 'i' + t.item_id : 'c' + t.card_id); sets[t.key] ||= finChoices(t.key); }
+  try { const r = await api('/api/finish/suggest', sendJSON('POST', {sets, targets: fresh})); Object.assign(V.fin, r.results); V.finAcc = r.accuracy || {}; return true; } catch { return false; }
+}
+function finBlock(tid, current) {
+  const f = V.fin[tid]; if (!f || !f.ranked.length) return '';
+  const top = f.ranked.filter((r, n) => n === 0 || r.score > 0).slice(0, 3);
+  return `<div class="finsug"><span class="sub">Likeliest, with the reason${f.only ? ` · the serial /${f.run} fits only ${esc(f.only)}` : ''}</span>${top.map(r =>
+    `<button type="button" class="finopt" data-finish="${esc(r.label)}" aria-pressed="${r.label === current}"><b>${esc(r.label)}</b><small>${esc(r.why.join(' · ') || 'nothing rules it out')}</small></button>`).join('')}
+    <span class="sub">${f.known ? `Compared with ${f.known} of your photographed cards from this set.` : 'No photographed cards with a known finish in this set yet, so this rests on the serial, the back stamp and border colour only.'}</span></div>`;
+}
+function accLine() {
+  const rows = Object.entries(V.finAcc).filter(([, a]) => a.tested >= 10);
+  if (!rows.length) return '<p class="note">How often the finish suggestions are right has not been measured yet: that needs at least 10 photographed cards with a known finish in a set.</p>';
+  return `<p class="note">Measured on your own photographed cards (each one hidden and guessed from the others, by look alone): ${rows.map(([k, a]) => `${esc(setName(k))} right first time ${a.top1} of ${a.tested}, in the top three ${a.top3} of ${a.tested}`).join('; ')}.</p>`;
 }
 function finishPicker(key, serial, stamp, current) {
   const run = Number((String(serial || '').match(/\/\s*(\d+)/) || [])[1]) || 0;
@@ -494,7 +523,7 @@ function reviewItem(i, b) {
         : `<div data-cands>${i.candidates.slice(0, 4).map(x => candBtn(x, x.card_number === p.card_number && x.player === p.player && String(x.brand_set) === String(p.brand_set), x.back ? ' · confirmed by the back' : x.score >= 0.99 ? ' · name matches' : ' · close match')).join('')}</div>
         <input type="search" data-find placeholder="Search the checklists by player or number"><div data-found></div>`}
     </div></div>
-    ${fill ? '' : `<details class="fin" style="margin-top:10px;border-color:var(--line)" ${p.serial_num || p.back_stamp ? 'open' : ''}><summary><b style="display:inline">Finish: not confirmed</b> <span class="muted">tap to choose now, or confirm it later</span></summary>${finishPicker(key, p.serial_num, p.back_stamp, p.finish_state === 'confirmed' ? finishOf(p) : '')}
+    ${fill ? '' : `<details class="fin" style="margin-top:10px;border-color:var(--line)" ${p.serial_num || p.back_stamp || V.fin['i' + i.id] ? 'open' : ''}><summary><b style="display:inline">Finish: not confirmed</b> <span class="muted">tap to choose now, or confirm it later</span></summary>${finBlock('i' + i.id, p.finish_state === 'confirmed' ? finishOf(p) : '')}${finishPicker(key, p.serial_num, p.back_stamp, p.finish_state === 'confirmed' ? finishOf(p) : '')}
       <input type="text" data-serial placeholder="Serial stamp, e.g. 23/30" value="${esc(p.serial_num || '')}"></details>`}
     <div class="rv-acts">${fill ? (rec ? `<button class="btn primary" data-act="photo">Attach to ${esc(rec.player)} anyway</button>` : '') + '<button class="btn" data-act="tonew">Add as a new card</button>'
       : `<button class="btn primary" data-act="add">${copies.length ? 'Add another copy' : 'Add card'}</button>${copies.map(x => `<button class="btn" data-act="link" data-link="${x.id}">It is my ${esc(finishOf(x))}${x.serial_num ? ' ' + esc(x.serial_num) : ''} (${esc(x.gemini_ref || 'id ' + x.id)})</button>`).join('')}`}
@@ -505,10 +534,12 @@ function renderReview() {
   const unknown = state.cards.filter(c => c.finish_state === 'unknown' && live(c));
   const flags = allSets().flatMap(([k]) => ownership(k).review);
   let h = `<div class="sec" style="padding-top:4px">From your scans<span>${open.length}</span></div>` + (open.map(([i, b]) => reviewItem(i, b)).join('') || '<p class="note">Nothing waiting. Cards the scanner is sure about never come here.</p>');
-  h += `<div class="sec">Finish to confirm<span>${unknown.length}</span></div>` + (unknown.length ? `<p class="note">These are saved and count toward Any finish. They do not count as True base until you confirm what they are.</p><div class="bgrid c3">${unknown.map(c => tile(c, {flag: 'finish?'})).join('')}</div>` : '<p class="note">None.</p>');
+  h += `<div class="sec">Finish to confirm<span>${unknown.length}</span></div>` + (unknown.length ? `<p class="note">These are saved and count toward Any finish. They do not count as True base until you confirm what they are.</p>${accLine()}${unknown.map(c => `<div class="rv" data-fc="${c.id}"><div class="rv-top"><div class="rv-img fcimg">${tile(c, {flag: 'finish?'})}</div><div style="flex:1;min-width:0">${finBlock('c' + c.id, '') || '<span class="sub">' + (imgSrc(c.front_image_path) ? 'Working out the likeliest finishes…' : 'No photo, so nothing to go on. Open the card to choose.') + '</span>'}<div class="rv-acts"><button class="btn small" data-id="${c.id}">All finishes</button></div></div></div></div>`).join('')}` : '<p class="note">None.</p>');
   h += `<div class="sec">Records to check<span>${flags.length}</span></div>` + (flags.map(r => `<div class="rv"><div class="rv-why">${esc(r.why)}</div><span class="sub">${esc(setName(setKey(r.c)))} · ${esc(r.c.gemini_ref || 'id ' + r.c.id)} · ${esc(r.c.page_or_slot || 'no slot')}</span>
     <p class="note">Nothing has been changed. This card fills no checklist slot until you look at it and correct the number or the player.</p><div class="rv-acts"><button class="btn" data-id="${r.c.id}">Open card</button></div></div>`).join('') || '<p class="note">None.</p>');
   el().innerHTML = h;
+  askFinish([...open.filter(([i, b]) => i.crop && b.intent !== 'fill' && i.pick.year).map(([i]) => ({item_id: i.id, key: `${i.pick.year}|${String(i.pick.brand_set || '').toLowerCase()}`})),
+    ...unknown.filter(c => imgSrc(c.front_image_path)).map(c => ({card_id: c.id, key: setKey(c)}))]).then(got => { if (got) draw(); });
 }
 async function resolveItem(id, act, node, link) {
   const [i, b] = V.batches.flatMap(x => x.items.map(y => [y, x])).find(([y]) => y.id === id) || []; if (!i) return;
@@ -534,7 +565,8 @@ openEdit = async id => {
   const at = V.order.indexOf(id), sibs = state.cards.filter(x => x.id !== id && live(x) && setKey(x) === setKey(c) && normNum(x.card_number) === normNum(c.card_number) && nameKey(x.player) === nameKey(c.player));
   const more = state.cards.filter(x => live(x) && nameKey(x.player) === nameKey(c.player)).length;
   let h = at >= 0 && V.order.length > 1 ? `<div class="navrow"><button type="button" class="btn small" data-step="-1" ${at ? '' : 'disabled'}>‹ Prev</button><span>${at + 1} of ${V.order.length} · swipe to browse</span><button type="button" class="btn small" data-step="1" ${at < V.order.length - 1 ? '' : 'disabled'}>Next ›</button></div>` : '';
-  if (c.finish_state === 'unknown' && !RO) h += `<div class="fin"><b>Which finish is this card?</b>${finishPicker(setKey(c), c.serial_num, '', '')}</div>`;
+  if (c.finish_state === 'unknown' && !RO) h += `<div class="fin"><b>Which finish is this card?</b>${finBlock('c' + c.id, '')}${finishPicker(setKey(c), c.serial_num, '', '')}</div>`;
+  if (c.finish_state === 'unknown' && !RO && imgSrc(c.front_image_path) && !V.fin['c' + c.id]) askFinish([{card_id: c.id, key: setKey(c)}]).then(got => { if (got && state.editing === c.id) openEdit(c.id); });
   if (sibs.length || more > 1) h += `<div class="vers">${sibs.map(x => `<button type="button" class="chipb" data-open="${x.id}">${esc(finishOf(x))}${x.serial_num ? ' ' + esc(x.serial_num) : ''}</button>`).join('')}
     ${more > 1 ? `<button type="button" class="chipb" data-player="${esc(c.player)}">All my ${esc(c.player)} (${more})</button>` : ''}</div>`;
   $('#sumBox').insertAdjacentHTML('afterbegin', h);
@@ -616,6 +648,8 @@ async function onClick(e) {
   if (rv && d.finish) { const id = Number(rv.dataset.rv), i = V.batches.flatMap(b => b.items).find(y => y.id === id);
     let label = d.finish; if (label === '__other') { label = prompt('Type the finish exactly as you want it shown'); if (!label) return; }
     Object.assign(i.pick, finishFields(label), {finish_state: 'confirmed'}); rv.querySelectorAll('[data-finish]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
+  const fc = t.closest('[data-fc]');
+  if (fc && d.finish) { try { replaceCard(await api(`/api/cards/${fc.dataset.fc}`, sendJSON('PUT', {...finishFields(d.finish), finish_state: 'confirmed'}))); toast('Finish confirmed: ' + d.finish); render(); } catch (err) { fail(err); } return; }
   if (rv && d.act) return resolveItem(Number(rv.dataset.rv), d.act, rv, d.link);
   if (d.bset !== undefined) { V.bset = d.bset; LSS('bset', V.bset); if (V.bset) { V.set = V.bset; LSS('set', V.set); } scrollTo(0, 0); return renderBinder(); }
   if (d.set !== undefined) { V.set = d.set; LSS('set', V.set); V.sf.team = ''; V.sf.finish = ''; return V2[state.tab](); }

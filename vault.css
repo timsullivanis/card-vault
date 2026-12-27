@@ -133,3 +133,9 @@ body[data-tab=binder] .syncbar,body[data-tab=sets] .syncbar,body[data-tab=scan] 
 .insrow small{display:block;opacity:.65;font-size:12px}.insn{white-space:nowrap;opacity:.9}.insn b{font-size:17px}
 .insmore summary{padding:10px 2px;cursor:pointer;opacity:.8}
 .cv{font-style:normal;font-weight:700;color:#7be0a0;margin-right:4px}.cv.est{color:#f2d48b}
+
+.finsug{display:grid;gap:6px;margin:4px 0 10px}
+.finopt{display:block;text-align:left;background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:9px 12px;color:inherit;font:inherit;min-height:48px}
+.finopt[aria-pressed=true]{background:var(--gold);color:#1a1300}
+.finopt b{display:block;margin:0;font-size:15px}.finopt small{opacity:.8;font-size:12px}
+.fcimg{flex:0 0 100px;width:100px;max-width:100px;overflow:hidden}.fcimg .bt{width:100%;min-width:0}
