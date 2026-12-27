@@ -240,3 +240,7 @@ body[data-tab=binder] .syncbar,body[data-tab=sets] .syncbar,body[data-tab=scan] 
 .nextside{margin:10px 0 0;padding:10px 12px;border:1px solid var(--gold,#e8b34a);border-radius:12px;font-size:15px}
 .nextside b{color:var(--gold,#e8b34a)}
 .nextside .btn{margin-left:8px}
+
+.rv-save{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
+.rv-will{margin:0 0 8px;font-size:13px;opacity:.85}
+.rv-will b{opacity:1}
