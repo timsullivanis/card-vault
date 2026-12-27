@@ -8,7 +8,7 @@
 <title>Card Vault</title>
 <style>
 :root{
-  --bg:#0d1117; --panel:#161b22; --panel2:#1c232d; --line:#2a313c; --text:#e6edf3; --muted:#8b949e;
+  --bg:#0a0e14; --panel:#131921; --panel2:#1b232e; --line:#242d39; --text:#e8eef5; --muted:#8b96a5;
   --gold:#f2b84b; --green:#3fb950; --red:#f85149; --blue:#58a6ff; --purple:#bc8cff; --teal:#39c5bb;
   color-scheme:dark;
 }
@@ -16,7 +16,7 @@
 [hidden]{display:none !important}
 td:last-child{white-space:nowrap}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+body{margin:0;background:radial-gradient(1100px 420px at 50% -160px,#1b2638 0,transparent 70%) no-repeat,var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -26,7 +26,9 @@ button{cursor:pointer}
 
 /* top bar */
 .brand{display:flex;align-items:center;gap:8px;padding:12px 0 10px}
-.brand h1{font-size:19px;margin:0;flex:1;letter-spacing:.2px}
+.brand h1{font-size:20px;margin:0;flex:1;letter-spacing:.2px;font-weight:750}
+.brand h1::before{content:"";display:inline-block;width:11px;height:15px;border-radius:3px;margin-right:9px;vertical-align:-1px;
+  background:linear-gradient(135deg,#ffe29a,var(--gold) 55%,#b97a12);box-shadow:0 0 14px #f2b84b66}
 .brand h1 span{color:var(--gold)}
 .btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:38px;white-space:nowrap}
 .btn:hover{border-color:#3d4654}
@@ -93,7 +95,7 @@ tr.group td{background:var(--panel);font-weight:650;padding:9px 10px;border-bott
 tr.group td span{color:var(--muted);font-weight:400;margin-left:8px}
 .sub{color:var(--muted);font-size:12px}
 .thumb{width:44px;height:62px;border-radius:4px;object-fit:cover;background:var(--panel2);display:block}
-.thumb.none{border:1px dashed var(--line)}
+.thumb.sw{width:30px;height:42px;border-radius:5px;border:1px solid #ffffff1f;box-shadow:inset 0 0 0 1px #0004,0 2px 6px #0006;flex:none}
 .chip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
 .s-hold{color:var(--muted)} .s-buyback{color:var(--gold);border-color:#6b531c} .s-grade{color:var(--blue);border-color:#1f4a7a}
 .s-sell{color:var(--teal);border-color:#1e5f5a} .s-pc{color:var(--purple);border-color:#553c85} .s-sold{color:#6e7681;text-decoration:line-through}
@@ -108,7 +110,8 @@ tr.group td span{color:var(--muted);font-weight:400;margin-left:8px}
 .mgroup{padding:14px 2px 6px;font-weight:650}
 .mgroup span{color:var(--muted);font-weight:400;margin-left:6px;font-size:13px}
 .mcard{display:flex;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;align-items:flex-start}
-.mcard .thumb{width:60px;height:84px;flex:none}
+.mcard img.thumb{width:60px;height:84px;flex:none}
+.mcard .thumb.sw{width:34px;height:48px;margin-top:2px}
 .hero{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
 .hero img{max-width:calc(50% - 5px);max-height:340px;border-radius:10px;cursor:zoom-in;background:var(--panel)}
 .looks{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:13px;color:var(--muted)}
@@ -189,13 +192,56 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .sum dt{color:var(--muted)} .sum dd{margin:0}
 details#editWrap>summary{cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;color:var(--blue);font-weight:600}
 details#editWrap[open]>summary{color:var(--muted)}
+/* ---- refresh: top summary, cleaner lists, bottom tab bar on phones ---- */
+body:not([data-tab=home]) .stats{display:none}
+.stats{grid-template-columns:2.2fr 1fr 1fr 1fr;gap:10px;align-items:stretch}
+.hv{background:linear-gradient(160deg,#1a2230,#121821);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.hv>small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.hv>b{display:block;font-size:40px;line-height:1.1;font-weight:780;color:var(--gold);font-variant-numeric:tabular-nums;margin:2px 0}
+.hv .split{margin:12px 0 10px}
+.hv-leg{display:flex;gap:8px;flex-wrap:wrap}
+.hv-leg button{flex:1 1 150px;text-align:left;background:#ffffff08;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.hv-leg button:hover,.stat:hover,.mcard:hover{border-color:#3d4a5c}
+.hv-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.hv-leg b{font-variant-numeric:tabular-nums}
+.hv-leg .sub{display:block;margin-left:16px}
+.stat{border-radius:14px;padding:14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.stat small:first-child{text-transform:uppercase;letter-spacing:.6px;font-size:11px;font-weight:600}
+.stat b{font-size:26px}
+.panel{border-radius:14px;padding:14px 16px}
+.panel h3{font-size:15.5px}
+.mcard{border-radius:14px;padding:12px;align-items:center}
+.tab svg{display:none}
+.tab{padding:11px 14px;font-size:14.5px}
+body:not([data-tab=grade]) table.desk .g,body:not([data-tab=buyback]) table.desk .m{display:none}
+#gbar{background:linear-gradient(160deg,#16202e,#121821);border:1px solid #1f4a7a;border-radius:14px;padding:12px 14px;margin:4px 0 10px;font-size:13.5px}
+#gbar b.big{font-size:17px;display:block;margin-bottom:2px}
+#gbar .r{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+#gbar .r span{flex:1 1 130px;background:#ffffff08;border-radius:10px;padding:8px 10px}
+#gbar .r b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 @media (max-width:760px){
-  body:not([data-tab=home]) .stats{display:none}
-  .stats{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:repeat(3,1fr);gap:8px}
+  .hv{grid-column:1/-1;padding:14px}
+  .hv>b{font-size:36px}
+  .stat{padding:10px}
   .stat b{font-size:20px}
+  .stat small{font-size:11px;line-height:1.25}
+  .sticky{position:fixed;top:auto;bottom:0;left:0;right:0;padding:0 0 env(safe-area-inset-bottom);border-bottom:0;border-top:1px solid var(--line);
+    background:#0d1219f2;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:7}
+  .sticky .wrap{padding:0 4px}
+  .tabs{gap:0}
+  .tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;font-size:11px;font-weight:600;border-bottom:0;min-width:0}
+  .tab svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tab i{display:none}
+  .tab[aria-selected=true]{color:var(--gold)}
+  body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+  .fab{bottom:calc(74px + env(safe-area-inset-bottom));width:54px;height:54px}
+  #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+  .tools select{flex:1 1 40% !important}
+  .brand .btn{padding:6px 10px;min-height:34px;font-size:13px}
   .hide-m{display:none}
   .tools input{flex-basis:100%}
-  .tools select{flex:1 1 0;min-width:0;padding:8px 6px}
+  .tools select{min-width:0;padding:8px 8px}
   table.desk{display:none}
   .mlist{display:block}
   .fab{display:block}
@@ -235,32 +281,34 @@ details#editWrap[open]>summary{color:var(--muted)}
 
 <div class="wrap">
   <div class="tools">
-    <input id="q" type="search" placeholder="Search player, team, card #, parallel…" aria-label="Search cards">
+    <input id="q" type="search" placeholder="Search player, team, set, card #…" aria-label="Search cards">
     <select id="setSel" aria-label="Filter by set"></select>
     <select id="showSel" aria-label="Show">
-      <option value="all">Show: Everything</option>
-      <option value="est">Show: Estimated values</option>
-      <option value="real">Show: Real sold values</option>
-      <option value="none">Show: No value yet</option>
-      <option value="numbered">Show: Numbered cards</option>
-      <option value="dups">Show: Duplicates</option>
-      <option value="rookies">Show: Rookies</option>
-      <option value="inserts">Show: Inserts &amp; autos</option>
+      <option value="all">All cards</option>
+      <option value="hits">Big hits</option>
+      <option value="numbered">Numbered cards</option>
+      <option value="rookies">Rookies</option>
+      <option value="inserts">Inserts &amp; autos</option>
+      <option value="dups">Duplicates</option>
+      <option value="real">Real sold values</option>
+      <option value="est">Estimated values</option>
+      <option value="none">No value yet</option>
     </select>
     <select id="sort" aria-label="Sort by">
-      <option value="newest">Sort: Newest</option>
-      <option value="player">Sort: Player</option>
-      <option value="raw">Sort: Raw value</option>
-      <option value="net10">Sort: Net PSA 10 profit</option>
-      <option value="cush9">Sort: PSA 9 cushion</option>
-      <option value="tier">Sort: Buyback tier</option>
-      <option value="rare">Sort: Rarest first</option>
-      <option value="num">Sort: Card #</option>
-      <option value="loc">Sort: Location</option>
+      <option value="newest">Newest first</option>
+      <option value="raw">Highest value</option>
+      <option value="rare">Rarest first</option>
+      <option value="player">Player A–Z</option>
+      <option value="num">Card number</option>
+      <option value="loc">By binder and page</option>
+      <option value="net10">Best grading profit</option>
+      <option value="cush9">Safest at PSA 9</option>
+      <option value="tier">Best MVP chance</option>
     </select>
     <select id="feeSel" aria-label="Grading fee preset"></select>
   </div>
   <div class="viewinfo" id="viewinfo"></div>
+  <div id="gbar" hidden></div>
 
   <table class="desk">
     <thead><tr>
@@ -268,12 +316,12 @@ details#editWrap[open]>summary{color:var(--muted)}
       <th data-sort="player">Card</th>
       <th>Parallel</th>
       <th data-sort="loc">Location</th>
-      <th data-sort="raw" class="num">Raw comp</th>
-      <th class="num">PSA 9</th>
-      <th class="num">PSA 10</th>
-      <th data-sort="net10" class="num" title="est PSA 10 − (raw + grading fee + shipping)">Net PSA 10</th>
-      <th data-sort="cush9" class="num" title="est PSA 9 − (raw + grading fee + shipping)">PSA 9 cushion</th>
-      <th data-sort="tier">Buyback</th>
+      <th data-sort="raw" class="num">Value</th>
+      <th class="num g">PSA 9</th>
+      <th class="num g">PSA 10</th>
+      <th data-sort="net10" class="num g" title="Extra money from grading and selling as a PSA 10 instead of selling raw, after grading, shipping and selling fees">Profit at PSA 10</th>
+      <th data-sort="cush9" class="num g" title="The same, if it comes back a PSA 9">Profit at PSA 9</th>
+      <th data-sort="tier" class="m">MVP credit</th>
       <th>Status</th>
     </tr></thead>
     <tbody id="rows"></tbody>
@@ -417,8 +465,10 @@ details#editWrap[open]>summary{color:var(--muted)}
         <button type="button" class="btn small" id="btnAddFee">+ Add preset</button>
       </fieldset>
       <div class="grid">
-        <label class="w2">Shipping / supplies buffer $<input id="setShip" type="number" step="0.01" inputmode="decimal"></label>
-        <label class="w2">Big Hits: raw comp at least $<input id="setHit" type="number" step="1" inputmode="decimal"></label>
+        <label class="w2">Shipping and supplies for the whole box $<input id="setShip" type="number" step="0.01" inputmode="decimal"></label>
+        <label class="w2">Cards sent in one box<input id="setBox" type="number" step="1" min="1" inputmode="numeric"></label>
+        <label class="w2">Selling fee % (eBay is about 13)<input id="setFee" type="number" step="0.1" min="0" inputmode="decimal"></label>
+        <label class="w2">Big hits: value at least $<input id="setHit" type="number" step="1" inputmode="decimal"></label>
       </div>
       <fieldset style="margin-top:12px">
         <legend>Gemini Google Sheet (cards Gemini logs show up here automatically)</legend>
@@ -428,7 +478,7 @@ details#editWrap[open]>summary{color:var(--muted)}
           <label class="w2">Checklists tab gid<input id="setGidList" inputmode="numeric"></label>
         </div>
       </fieldset>
-      <p class="muted">Net PSA 10 profit = est PSA 10 − (raw comp + grading fee + buffer).<br>PSA 9 cushion = est PSA 9 − (raw comp + grading fee + buffer).</p>
+      <p class="muted">Grading profit = what you keep selling it graded, minus what you would keep selling it raw, minus the grading fee and that card's share of the box shipping.</p>
     </div>
     <div class="dfoot"><span class="grow"></span><button type="submit" class="btn primary">Save settings</button></div>
   </form>
@@ -489,10 +539,16 @@ const fail = e => toast(e.message || 'Something went wrong', true);
 
 /* ---------- math ---------- */
 const activeFee = () => state.settings.fees[state.settings.active_fee] || state.settings.fees[0];
+const boxSize = () => Math.max(1, Number(state.settings.box_size) || 10);
+const sellFee = () => (state.settings.sell_fee_pct ?? 13) / 100;
+const shipEach = () => state.settings.shipping / boxSize();
+// Profit from grading = what you keep selling it graded, minus what you would keep selling it raw, minus grading and its share of shipping.
 function gradeMath(c, feePrice = activeFee().price) {
-  const cost = (c.raw_comp || 0) + feePrice + state.settings.shipping;
-  return {net10: c.est_psa10 == null ? null : c.est_psa10 - cost, cush9: c.est_psa9 == null ? null : c.est_psa9 - cost};
+  const keep = 1 - sellFee(), cost = feePrice + shipEach(), raw = c.raw_comp || 0;
+  return {net10: c.est_psa10 == null ? null : (c.est_psa10 - raw) * keep - cost, cush9: c.est_psa9 == null ? null : (c.est_psa9 - raw) * keep - cost};
 }
+// Gemini marks graded prices it could not find sales for
+const psaEst = c => /PSA ?(9|10)[^;]{0,12}\best|proxy estimate/i.test(c.notes || '');
 function tierFor(pattern, color, printRun) {
   if (printRun) return printRun <= 9 ? 1000 : printRun <= 99 ? 400 : 200;
   const p = (pattern || '').trim().toLowerCase(), c = (color || '').trim().toLowerCase();
@@ -626,6 +682,7 @@ const dupN = c => (state.dups && state.dups[dupKey(c)]) || 1;
 const tierOf = c => tierFor(c.pattern, c.color, Number(c.print_run) || 0);
 const SHOW = {
   all: () => true, none: c => c.raw_comp == null, est: c => isEst(c), real: c => c.raw_comp != null && !isEst(c), numbered: c => !!c.print_run,
+  hits: c => c.status === 'House-Payoff PC' || (live(c) && (c.raw_comp || 0) >= state.settings.big_hit_threshold),
   dups: c => dupN(c) > 1, rookies: c => c.card_type === 'Rookie', inserts: c => c.card_type === 'Insert' || c.card_type === 'Auto',
 };
 // Chance of winning NFL MVP, in percent, from sportsbook and prediction-market prices. Update as the race moves.
@@ -646,17 +703,13 @@ function setProgress(key) {  // [have, total] against the loaded checklist
   return [have, items.length];
 }
 const TABS = [
-  {id: 'home', label: 'Overview', filter: () => true, noCount: true, empty: ''},
-  {id: 'all', label: 'All Cards', filter: () => true, empty: 'No cards yet. Tap + to log your first card.'},
-  {id: 'binder', label: 'Binder View', filter: () => true, empty: 'No cards yet.'},
-  {id: 'buyback', label: 'MVP Buyback', filter: c => live(c) && inBuyback(c),
-    empty: 'No eligible cards. Only 2026 Topps Chrome Football base cards and parallels qualify for the MVP buyback.'},
-  {id: 'grade', label: 'Grade Watch', filter: c => live(c) && (c.status === 'Grade Watch' || c.pregrade_pass),
+  {id: 'home', label: 'Overview', icon: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', filter: () => true, noCount: true, empty: ''},
+  {id: 'all', label: 'Cards', icon: 'M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM9 8h6M9 12h6', filter: () => true, empty: 'No cards yet. Tap + to log your first card.'},
+  {id: 'grade', label: 'Grading', icon: 'M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z', filter: c => live(c) && (c.status === 'Grade Watch' || c.pregrade_pass),
     empty: 'Nothing to grade yet. Set a card\'s status to Grade Watch or tick "Passes pre-grade review".'},
-  {id: 'hits', label: 'Big Hits / House-Payoff PC',
-    filter: c => c.status === 'House-Payoff PC' || (live(c) && (c.raw_comp || 0) >= state.settings.big_hit_threshold),
-    empty: 'No big hits yet. Cards show here when marked House-Payoff PC or when the raw comp reaches your Big Hits threshold.'},
-  {id: 'checklist', label: 'Checklists', filter: () => true, noCount: true, empty: ''},
+  {id: 'buyback', label: 'MVP', icon: 'M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8 20h8', filter: c => live(c) && inBuyback(c),
+    empty: 'No eligible cards. Only 2026 Topps Chrome Football base cards and parallels qualify for the MVP buyback.'},
+  {id: 'checklist', label: 'Checklists', icon: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2', filter: () => true, noCount: true, empty: ''},
 ];
 const SORTS = {
   newest: {get: c => c.id, dir: -1}, player: {get: c => c.player.toLowerCase(), dir: 1},
@@ -699,10 +752,22 @@ function cardQuery(c) {  // search words that pin down this exact card
 }
 const imageSearch = c => 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(cardQuery(c));
 const soldSearch = c => 'https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw=' + encodeURIComponent(cardQuery(c));
+// With no photo, a card shows as a small tile in its parallel's colour
+const SW = {silver: '#b9c2cc', gold: '#e2b23c', orange: '#f08a2c', red: '#e5484d', blue: '#3b82f6', green: '#2fa860', 'lime green': '#9be22d',
+  purple: '#8b5cf6', pink: '#f472b6', 'hot pink': '#ff3d9a', black: '#20252d', white: '#f1f4f7', yellow: '#f5d90a', brown: '#8a5a2b',
+  aqua: '#22d3ee', teal: '#14b8a6', sepia: '#a58a61'};
+function swatch(c) {
+  const k = String(c.color || '').trim().toLowerCase(), shiny = c.color || (c.pattern && c.pattern !== 'Base');
+  const base = k.startsWith('red/white/blue') ? 'linear-gradient(160deg,#e5484d 0 34%,#f1f4f7 34% 66%,#3b82f6 66%)'
+    : SW[k] ? `linear-gradient(160deg,${SW[k]},color-mix(in srgb,${SW[k]} 50%,#000))` : shiny ? 'linear-gradient(160deg,#b9c2cc,#5b6470)' : 'linear-gradient(160deg,#2a3340,#1a212b)';
+  return `<span class="thumb sw" style="background:${shiny ? 'linear-gradient(115deg,transparent 38%,#ffffff66 50%,transparent 62%),' : ''}${base}"></span>`;
+}
 function thumb(c) {
   const src = imgSrc(c.front_image_path);
-  return src ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="thumb none"></span>`;
+  return src ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'">` : swatch(c);
 }
+const setShort = c => `${c.year} ${String(c.brand_set || '').replace(/ Football$/, '').replace(/^Panini /, '')}`;
+const psaTag = c => psaEst(c) ? '<span class="tag" title="Graded prices are estimates, not sales of this exact card">EST</span>' : '';
 function tags(c) {
   return (c.card_type === 'Rookie' ? '<span class="tag rc">RC</span>' : c.card_type === 'Auto' ? '<span class="tag auto">AUTO</span>'
     : c.card_type === 'Insert' ? '<span class="tag">INSERT</span>' : '') + (c.is_sample ? '<span class="tag sample">SAMPLE</span>' : '');
@@ -718,36 +783,40 @@ function rowHTML(c) {
   const m = gradeMath(c);
   return `<tr class="row" data-id="${c.id}" tabindex="0">
     <td>${thumb(c)}</td>
-    <td><b>${esc(c.player || '(no name)')}</b>${tags(c)}${dupN(c) > 1 ? `<span class="tag">×${dupN(c)}</span>` : ''}<div class="sub">#${esc(c.card_number || '—')}${c.team ? ' · ' + esc(c.team) : ''}</div></td>
-    <td>${esc(parallel(c))}<div class="sub">${esc(rarity(c)[1])}</div></td>
+    <td><b>${esc(c.player || '(no name)')}</b>${tags(c)}${dupN(c) > 1 ? `<span class="tag">×${dupN(c)}</span>` : ''}<div class="sub">#${esc(c.card_number || '—')} · ${esc(setShort(c))}${c.team ? ' · ' + esc(c.team) : ''}</div></td>
+    <td>${esc(parallel(c) || 'Base')}<div class="sub">${esc(rarity(c)[1])}</div></td>
     <td>${esc(c.binder_location)}<div class="sub">${esc(c.page_or_slot)}</div></td>
     <td class="num"><b>${money(c.raw_comp)}</b>${estTag(c)}<div class="sub">${esc(c.last_comp_date)}</div></td>
-    <td class="num">${money(c.est_psa9)}</td>
-    <td class="num">${money(c.est_psa10)}</td>
-    <td class="num ${cls(m.net10)}"><b>${signed(m.net10)}</b></td>
-    <td class="num ${cls(m.cush9)}">${signed(m.cush9)}</td>
-    <td>${inBuyback(c) ? `<span class="bb">${money(tierOf(c))}</span>` : '<span class="muted">—</span>'}</td>
+    <td class="num g">${money(c.est_psa9)}</td>
+    <td class="num g">${money(c.est_psa10)}${psaTag(c)}</td>
+    <td class="num g ${cls(m.net10)}"><b>${signed(m.net10)}</b></td>
+    <td class="num g ${cls(m.cush9)}">${signed(m.cush9)}</td>
+    <td class="m">${inBuyback(c) ? `<span class="bb">${money(tierOf(c))}</span><div class="sub">${mvpText(c.player)}</div>` : '<span class="muted">—</span>'}</td>
     <td>${statusChip(c)}${c.pregrade_pass ? ' <span class="ok" title="Passes pre-grade review">✓</span>' : ''}</td>
   </tr>`;
 }
 function cardHTML(c) {
-  const m = gradeMath(c);
+  const m = gradeMath(c), onGrade = state.tab === 'grade', quiet = ['Sell Raw', 'Hold'].includes(c.status);
   const loc = [c.binder_location, c.page_or_slot].filter(Boolean).join(' · ');
+  const chips = [
+    quiet ? '' : statusChip(c),
+    state.tab === 'buyback' ? `<span class="chip s-buyback">MVP credit ${money(tierOf(c))} · ${mvpText(c.player)}</span>` : '',
+    onGrade && c.pregrade_pass ? '<span class="chip" style="color:var(--green);border-color:#1f5a2c">Looks clean ✓</span>' : '',
+    c.print_run ? `<span class="chip" style="color:var(--purple);border-color:#553c85">Only ${c.print_run} made</span>` : '',
+    state.sort.key === 'rare' && !c.print_run && packOdds(c) ? `<span class="chip" style="color:var(--muted)">${esc(oddsShort(packOdds(c)))}</span>` : '',
+  ].join('');
   return `<button class="mcard" data-id="${c.id}">
-    ${imgSrc(c.front_image_path) ? thumb(c) : ''}
+    ${thumb(c)}
     <span class="mc-main">
       <span class="mc-name">${esc(c.player || '(no name)')}</span>${tags(c)}${dupN(c) > 1 ? `<span class="tag">×${dupN(c)}</span>` : ''}
-      <span class="sub" style="display:block">#${esc(c.card_number || '—')}${c.team ? ' · ' + esc(c.team) : ''}</span>
-      <span class="sub" style="display:block">${esc(parallel(c))}${loc ? ' · ' + esc(loc) : ''}</span>
-      <span class="mc-chips">${statusChip(c)}
-        ${inBuyback(c) && (c.buyback_eligible || state.tab === 'buyback') ? `<span class="chip s-buyback">MVP credit ${money(tierOf(c))} · ${mvpText(c.player)}</span>` : ''}
-        ${c.pregrade_pass ? '<span class="chip" style="color:var(--green);border-color:#1f5a2c">Pre-grade ✓</span>' : ''}
-        ${c.print_run ? `<span class="chip" style="color:var(--purple);border-color:#553c85">${esc(rarity(c)[1].split(' · ').slice(-2)[0])} /${c.print_run}</span>` : ''}
-        ${packOdds(c) ? `<span class="chip" style="color:var(--muted)">${esc(oddsShort(packOdds(c)))}</span>` : ''}</span>
+      <span class="sub" style="display:block">${esc(parallel(c) || 'Base')} · #${esc(c.card_number || '—')}</span>
+      <span class="sub" style="display:block">${esc(state.sort.key === 'loc' && loc ? loc : setShort(c) + (c.team ? ' · ' + c.team : ''))}</span>
+      ${chips ? `<span class="mc-chips">${chips}</span>` : ''}
     </span>
     <span class="mc-val"><b>${money(c.raw_comp)}</b>${estTag(c)}
-      ${m.net10 != null ? `<small class="${cls(m.net10)}">PSA 10 ${signed(m.net10)}</small>` : ''}
-      ${m.cush9 != null ? `<small class="${cls(m.cush9)}">PSA 9 ${signed(m.cush9)}</small>` : ''}</span>
+      ${onGrade && m.net10 != null ? `<small class="${cls(m.net10)}">as a 10: ${signed(Math.round(m.net10))}</small>` : ''}
+      ${onGrade && m.cush9 != null ? `<small class="${cls(m.cush9)}">as a 9: ${signed(Math.round(m.cush9))}</small>` : ''}
+      ${onGrade && m.net10 == null ? '<small class="muted">no graded price</small>' : ''}${onGrade ? psaTag(c) : ''}</span>
   </button>`;
 }
 
@@ -757,19 +826,29 @@ function render() {
   state.dups = {}; for (const c of liveCards) state.dups[dupKey(c)] = (state.dups[dupKey(c)] || 0) + 1;
   document.body.dataset.tab = state.tab;
   const pay = mvpPayouts(), estAll = liveCards.filter(isEst).length, grade = cards.filter(TABS.find(t => t.id === 'grade').filter).length;
+  const realL = liveCards.filter(c => c.raw_comp != null && !isEst(c)), estL = liveCards.filter(isEst);
+  const vReal = sum(realL, c => c.raw_comp), vEst = sum(estL, c => c.raw_comp), vTot = vReal + vEst || 1;
+  const best = cards.filter(TABS.find(t => t.id === 'grade').filter).map(c => [c, gradeMath(c).net10]).filter(x => x[1] != null && !psaEst(x[0])).sort((a, b) => b[1] - a[1])[0];
+  const numbered = liveCards.filter(c => c.print_run).sort((a, b) => a.print_run - b.print_run);
   $('#stats').innerHTML = `
-    <button class="stat" data-go="all"><b>${cards.length}</b><small>Cards · ${new Set(cards.map(setKey)).size} sets</small></button>
-    <button class="stat gold" data-go="all" data-sort="raw"><b>${money(Math.round(sum(liveCards, c => c.raw_comp)))}</b><small>Raw value · ${estAll} estimated</small></button>
-    <button class="stat" data-go="buyback"><b>${pay.length ? money(pay[0].credit) : '—'}</b><small>${pay.length ? `MVP credit · ${esc(pay[0].player)} · ${mvpText(pay[0].player)}` : 'No MVP buyback cards'}</small></button>
-    <button class="stat" data-go="grade"><b>${grade}</b><small>On grade watch</small></button>`;
+    <div class="hv"><small>Collection value</small><b>${money(Math.round(vReal + vEst))}</b>
+      <span class="sub">${cards.length} cards · ${new Set(cards.map(setKey)).size} sets</span>
+      <div class="split"><i style="width:${vReal / vTot * 100}%"></i><i style="width:${vEst / vTot * 100}%"></i></div>
+      <div class="hv-leg">
+        <button data-show="real"><i style="background:var(--green)"></i><b>${money(Math.round(vReal))}</b> from real sales<span class="sub">${realL.length} cards</span></button>
+        <button data-show="est"><i style="background:var(--gold)"></i><b>${money(Math.round(vEst))}</b> estimated<span class="sub">${estL.length} cards need a real price</span></button>
+      </div></div>
+    <button class="stat" data-go="grade"><small>Worth grading</small><b>${grade}</b><small>${best ? `best: ${esc(best[0].player)} ${signed(Math.round(best[1]))}` : 'cards to check'}</small></button>
+    <button class="stat" data-go="buyback"><small>MVP buyback</small><b>${pay.length ? money(pay[0].credit) : '—'}</b><small>${pay.length ? `${esc(pay[0].player)} · ${mvpText(pay[0].player)}` : 'no eligible cards'}</small></button>
+    <button class="stat" data-show="numbered"><small>Numbered</small><b>${numbered.length}</b><small>${numbered.length ? `rarest: ${esc(numbered[0].player)} /${numbered[0].print_run}` : 'none yet'}</small></button>`;
 
   const samples = cards.filter(c => c.is_sample).length;
   $('#sampleBar').hidden = !samples;
   $('#sampleText').textContent = `${samples} sample card${samples === 1 ? '' : 's'} loaded (made-up values) — clear them when you're ready to log your own.`;
 
-  $('#tabs').innerHTML = TABS.map(t => `<button class="tab" role="tab" data-tab="${t.id}" aria-selected="${t.id === state.tab}">${t.label}${t.noCount ? '' : `<i>${cards.filter(t.filter).length}</i>`}</button>`).join('');
+  $('#tabs').innerHTML = TABS.map(t => `<button class="tab" role="tab" data-tab="${t.id}" aria-selected="${t.id === state.tab}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t.icon}"/></svg><span>${t.label}</span>${t.noCount ? '' : `<i>${cards.filter(t.filter).length}</i>`}</button>`).join('');
   $('#sort').value = state.sort.key;
-  $('#feeSel').innerHTML = s.fees.map((f, i) => `<option value="${i}" ${i === s.active_fee ? 'selected' : ''}>Grading: ${esc(f.name)} ${money(f.price)} + ${money(s.shipping)}</option>`).join('');
+  $('#feeSel').innerHTML = s.fees.map((f, i) => `<option value="${i}" ${i === s.active_fee ? 'selected' : ''}>${esc(f.name)} ${money(f.price)} + ${money(shipEach())} shipping</option>`).join('');
 
   const sets = allSets(), onList = state.tab === 'checklist', onHome = state.tab === 'home';
   // the checklist remembers its own set, so picking one there does not filter the other tabs
@@ -784,6 +863,7 @@ function render() {
   $('.desk').hidden = $('#mlist').hidden = $('#viewinfo').hidden = onList || onHome;
   $('#clist').hidden = !onList; $('#home').hidden = !onHome;
   fillLists();
+  $('#gbar').hidden = true;
   if (onHome) { $('#empty').hidden = true; renderHome(); return; }
   if (onList) { $('#empty').hidden = true; renderChecklist(); return; }
 
@@ -791,14 +871,24 @@ function render() {
   const estN = list.filter(c => isEst(c) && c.raw_comp != null).length;
   $('#viewinfo').textContent = `${list.length} card${list.length === 1 ? '' : 's'} · ${money(sum(list, c => c.raw_comp))} raw` + (estN ? ` (${estN} estimated)` : '') +
     (state.tab === 'buyback' && pay.length ? ` · store credit only if that player wins NFL MVP · most likely: ${pay[0].player}, ${mvpText(pay[0].player)}, ${money(pay[0].credit)}` : '') +
-    (state.tab === 'grade' ? ` · sorted by Net PSA 10 at ${activeFee().name}` : '');
+    '';
+  if (state.tab === 'grade' && list.length) {
+    const priced = list.filter(c => c.est_psa10 != null), each = activeFee().price + shipEach();
+    const all10 = sum(priced, c => gradeMath(c).net10), with9 = priced.filter(c => c.est_psa9 != null), all9 = sum(with9, c => gradeMath(c).cush9);
+    $('#gbar').hidden = false;
+    $('#gbar').innerHTML = `<b class="big">Sending ${list.length} card${list.length === 1 ? '' : 's'} to PSA</b>
+      <span class="muted">${money(each)} a card: ${esc(activeFee().name)} ${money(activeFee().price)} plus ${money(shipEach())} shipping (${money(s.shipping)} split across a box of ${boxSize()}). Profit is after a ${Math.round(sellFee() * 100)}% selling fee, compared with selling the card raw.</span>
+      <div class="r"><span><b>${money(each * list.length)}</b>cost to grade all ${list.length}</span>
+        <span><b class="${cls(all10)}">${signed(Math.round(all10))}</b>if all ${priced.length} priced cards get a 10</span>
+        <span><b class="${cls(all9)}">${with9.length ? signed(Math.round(all9)) : '—'}</b>if the ${with9.length} with a PSA 9 price get a 9</span></div>`;
+  }
   const empty = $('#empty');
   empty.hidden = list.length > 0;
   empty.textContent = state.q && cards.length ? 'No cards match that search.' : TABS.find(t => t.id === state.tab).empty;
 
   const item = mobile.matches ? cardHTML : rowHTML;
   let html = '';
-  if (state.tab === 'binder') {
+  if (state.sort.key === 'loc') {
     const groups = {};
     for (const c of list) (groups[c.binder_location || 'Unassigned'] ||= []).push(c);
     for (const name of Object.keys(groups).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}))) {
@@ -816,9 +906,7 @@ function renderHome() {
   const cards = state.cards.filter(live), sum = (l, f) => l.reduce((t, c) => t + (f(c) || 0), 0);
   if (!cards.length) { $('#home').innerHTML = '<div class="empty">No cards yet. Tap + to log your first card.</div>'; return; }
   const line = c => `${c.year} ${esc(String(c.brand_set).replace(/ Football$/, ''))} · ${esc(parallel(c) || 'Base')}`;
-  const cardRow = (c, right) => `<button class="hrow" data-id="${c.id}"><span class="p"><b>${esc(c.player)}</b><span class="sub">${line(c)}</span></span><span class="v">${right}</span></button>`;
-  const est = cards.filter(isEst), real = cards.filter(c => c.raw_comp != null && !isEst(c));
-  const vReal = sum(real, c => c.raw_comp), vEst = sum(est, c => c.raw_comp), total = vReal + vEst || 1;
+  const cardRow = (c, right) => `<button class="hrow" data-id="${c.id}">${thumb(c)}<span class="p"><b>${esc(c.player)}</b><span class="sub">${line(c)}</span></span><span class="v">${right}</span></button>`;
   const top = [...cards].filter(c => c.raw_comp != null).sort((a, b) => b.raw_comp - a.raw_comp).slice(0, 8);
   const rare = [...cards].sort((a, b) => rarity(a)[0] - rarity(b)[0]).slice(0, 6);
   const sets = allSets().map(([k, label]) => { const mine = cards.filter(c => setKey(c) === k); return {k, label, n: mine.length, v: sum(mine, c => c.raw_comp), prog: setProgress(k)}; })
@@ -828,11 +916,6 @@ function renderHome() {
   const grade = cards.filter(c => c.status === 'Grade Watch' || c.pregrade_pass).map(c => [c, gradeMath(c).net10]).sort((a, b) => (b[1] ?? -1e9) - (a[1] ?? -1e9)).slice(0, 5);
   const panel = (title, sub, body, more) => `<section class="panel"><h3>${title}</h3><p>${sub}</p>${body}${more || ''}</section>`;
   $('#home').innerHTML = '<div class="panels">' +
-    panel('What it is worth', `${money(vReal + vEst)} across ${cards.length} cards`,
-      `<div class="split"><i style="width:${vReal / total * 100}%"></i><i style="width:${vEst / total * 100}%"></i></div>
-       <button class="hrow" data-show="real"><span class="p"><b>From real sold prices</b><span class="sub">${real.length} cards</span></span><span class="v pos">${money(vReal)}</span></button>
-       <button class="hrow" data-show="est"><span class="p"><b>Estimated</b><span class="sub">${est.length} cards still need a real price</span></span><span class="v" style="color:var(--gold)">${money(vEst)}</span></button>` +
-      (cards.some(c => c.raw_comp == null) ? `<button class="hrow" data-show="none"><span class="p"><b>No value yet</b><span class="sub">new cards waiting for a price</span></span><span class="v muted">${cards.filter(c => c.raw_comp == null).length} cards</span></button>` : '')) +
     panel('Most valuable', 'Your top cards by raw value', top.map(c => cardRow(c, money(c.raw_comp) + (isEst(c) ? '<small>estimate</small>' : ''))).join(''),
       '<button class="more" data-go="all" data-sort="raw">See all by value</button>') +
     panel('Rarest', 'By print run, then by pack odds', rare.map(c => cardRow(c, `<small style="font-size:12.5px;color:var(--text)">${esc(c.print_run ? 'only ' + c.print_run + ' made' : rarity(c)[1])}</small>`)).join(''),
@@ -843,8 +926,8 @@ function renderHome() {
       '<button class="more" data-go="buyback">See all eligible cards</button>') : '') +
     panel('By set', 'Cards, value and how much of the set you have', sets.map(x => `<button class="hrow" data-set="${esc(x.k)}"><span class="p"><b>${esc(x.label)}</b>
       <span class="sub">${x.n} card${x.n === 1 ? '' : 's'}${x.prog ? ` · ${x.prog[0]} of ${x.prog[1]} on the checklist (${Math.round(x.prog[0] / x.prog[1] * 100)}%)` : ''}</span></span><span class="v">${money(x.v)}</span></button>`).join('')) +
-    (grade.length ? panel('Grading candidates', `Net profit at PSA 10 with ${esc(activeFee().name)} grading`, grade.map(([c, n]) => cardRow(c, n == null ? '<small>needs PSA 10 estimate</small>' : `<span class="${cls(n)}">${signed(n)}</span>`)).join(''),
-      '<button class="more" data-go="grade">Open Grade Watch</button>') : '') +
+    (grade.length ? panel('Worth grading', 'Extra profit if it comes back a PSA 10, after grading, shipping and selling fees', grade.map(([c, n]) => cardRow(c, n == null ? '<small>no graded price</small>' : `<span class="${cls(n)}">${signed(Math.round(n))}</span>${psaEst(c) ? '<small>estimate</small>' : ''}`)).join(''),
+      '<button class="more" data-go="grade">Open Grading</button>') : '') +
     (dups.length ? panel('Duplicates', 'You have more than one of these, so they are easy trades or sales', dups.slice(0, 8).map(c => cardRow(c, '×' + dupN(c))).join(''),
       dups.length > 8 ? '<button class="more" data-show="dups">See all duplicates</button>' : '') : '') +
     '</div>';
@@ -948,7 +1031,7 @@ function updateMath() {
     $('#mathBox').innerHTML = '<span class="muted">Enter PSA 9 / PSA 10 estimates to see grading net math.</span>'; return;
   }
   const s = state.settings;
-  $('#mathBox').innerHTML = `<table><tr><th>Grading tier (+ ${money(s.shipping)} buffer)</th><th class="num">Net PSA 10</th><th class="num">PSA 9 cushion</th></tr>` +
+  $('#mathBox').innerHTML = `<table><tr><th>Grading tier (+ ${money(shipEach())} shipping, ${Math.round(sellFee() * 100)}% selling fee)</th><th class="num">Profit at PSA 10</th><th class="num">Profit at PSA 9</th></tr>` +
     s.fees.map(f => { const m = gradeMath(c, f.price);
       return `<tr><td>${esc(f.name)} ${money(f.price)}</td><td class="num ${cls(m.net10)}"><b>${signed(m.net10)}</b></td><td class="num ${cls(m.cush9)}">${signed(m.cush9)}</td></tr>`; }).join('') + '</table>';
 }
@@ -969,7 +1052,7 @@ function summaryHTML(c) {
     (r => r ? ['Rarity', esc(r)] : null)(rarity(c)[1].split(' · ').filter(x => !o || !x.startsWith('1 in')).join(' · ')),
     o ? ['Pack odds', esc(o)] : null,
     inBuyback(c) ? ['MVP buyback', `<span class="bb">${money(tierOf(c))}</span> Topps store credit if ${esc(c.player)} wins NFL MVP (${mvpText(c.player)}, ${MVP.asOf})`] : null,
-    c.est_psa10 != null || c.est_psa9 != null ? ['Graded', `PSA 10 ${money(c.est_psa10)} · PSA 9 ${money(c.est_psa9)}` + (m.net10 != null ? ` · net at PSA 10 <b class="${cls(m.net10)}">${signed(m.net10)}</b>` : '')] : null,
+    c.est_psa10 != null || c.est_psa9 != null ? ['Graded', `PSA 10 ${money(c.est_psa10)} · PSA 9 ${money(c.est_psa9)}` + (psaEst(c) ? ' (estimates)' : '') + (m.net10 != null ? ` · profit from grading at PSA 10 <b class="${cls(m.net10)}">${signed(Math.round(m.net10))}</b>` : '') + (m.cush9 != null ? `, at PSA 9 <b class="${cls(m.cush9)}">${signed(Math.round(m.cush9))}</b>` : '')] : null,
     dupN(c) > 1 ? ['Copies', `You have ${dupN(c)} of this card`] : null,
     c.condition_notes ? ['Condition', esc(c.condition_notes)] : null,
     c.notes ? ['Notes', esc(c.notes)] : null,
@@ -1188,7 +1271,7 @@ function feeRow(f, i, active) {
 $('#btnSet').onclick = () => {
   const s = state.settings;
   $('#feeRows').innerHTML = s.fees.map((f, i) => feeRow(f, i, s.active_fee)).join('');
-  $('#setShip').value = s.shipping; $('#setHit').value = s.big_hit_threshold;
+  $('#setShip').value = s.shipping; $('#setHit').value = s.big_hit_threshold; $('#setBox').value = boxSize(); $('#setFee').value = s.sell_fee_pct ?? 13;
   const cfg = (state.sync && state.sync.config) || {};
   $('#setSheet').value = (state.sync && state.sync.sheet_url) || ''; $('#setGidCards').value = cfg.cards_gid ?? ''; $('#setGidList').value = cfg.checklist_gid ?? '';
   $('#setDlg').showModal();
@@ -1201,7 +1284,7 @@ $('#setForm').addEventListener('submit', async e => {
     .filter(r => r.name && r.price !== '');
   try {
     state.settings = await api('/api/settings', sendJSON('PUT', {fees: rows, active_fee: Math.max(0, rows.findIndex(r => r.on)),
-      shipping: $('#setShip').value, big_hit_threshold: $('#setHit').value}));
+      shipping: $('#setShip').value, big_hit_threshold: $('#setHit').value, box_size: $('#setBox').value, sell_fee_pct: $('#setFee').value}));
     const cfg = (state.sync && state.sync.config) || {}, want = {sheet: $('#setSheet').value.trim(), cards_gid: $('#setGidCards').value.trim(), checklist_gid: $('#setGidList').value.trim()};
     if (want.sheet !== ((state.sync && state.sync.sheet_url) || '') || want.cards_gid !== String(cfg.cards_gid ?? '') || want.checklist_gid !== String(cfg.checklist_gid ?? '')) {
       state.sync = await api('/api/sync/config', sendJSON('PUT', want)); await reload();
@@ -1243,7 +1326,11 @@ $('#clist').onclick = e => {
 /* ---------- wiring ---------- */
 $('#btnAdd').onclick = $('#fab').onclick = openAdd;
 $('#tabs').onclick = e => { const t = e.target.closest('[data-tab]'); if (t) setTab(t.dataset.tab); };
-$('#stats').onclick = e => { const t = e.target.closest('[data-go]'); if (t) setTab(t.dataset.go, t.dataset.sort); };
+$('#stats').onclick = e => {
+  const t = e.target.closest('[data-go],[data-show]'); if (!t) return;
+  if (t.dataset.show) { state.q = ''; state.set = ''; $('#q').value = ''; state.show = t.dataset.show; setTab('all', t.dataset.show === 'numbered' ? 'rare' : 'raw'); }
+  else setTab(t.dataset.go, t.dataset.sort);
+};
 $('#q').oninput = e => { state.q = e.target.value; render(); };
 $('#showSel').onchange = e => { state.show = e.target.value; render(); };
 $('#home').onclick = e => {
