@@ -605,7 +605,7 @@ function reviewItem(i, b) {
       <div class="rv-why">${esc(WHY[i.reason] || 'Needs a look')}</div>${where}
     </div></div>
     ${main}
-    <details class="rv-more" ${known ? '' : 'open'}><summary>${known ? 'Not this card? Change it' : 'Choose the card'}</summary>
+    <details class="rv-more" ${known && !['several_sets', 'several_cards', 'close_call'].includes(i.reason) ? '' : 'open'}><summary>${known ? 'Not this card? Change it' : 'Choose the card'}</summary>
       <div data-cands>${i.candidates.slice(0, 4).map(x => candBtn(x, x.card_number === p.card_number && x.player === p.player && String(x.brand_set) === String(p.brand_set), x.back ? ' · confirmed by the back' : x.score >= 0.99 ? ' · name matches' : ' · close match')).join('')}</div>
       <input type="search" data-find placeholder="Search the checklists by player or number"><div data-found></div>
       ${others ? `<div class="rv-tools">${others}</div>` : ''}</details>
