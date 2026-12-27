@@ -257,6 +257,7 @@ body:not([data-tab=grade]) table.desk .g,body:not([data-tab=buyback]) table.desk
   .kbdhint{display:none}
 }
 </style>
+<link rel="stylesheet" href="vault.css">
 </head>
 <body>
 <div class="wrap">
@@ -331,6 +332,7 @@ body:not([data-tab=grade]) table.desk .g,body:not([data-tab=buyback]) table.desk
     <tbody id="rows"></tbody>
   </table>
   <div class="mlist" id="mlist"></div>
+  <div id="v2"></div>
   <div id="home" hidden></div>
   <div id="clist" hidden></div>
   <div class="empty" id="empty" hidden></div>
@@ -505,10 +507,10 @@ const PATTERNS = ['Base','Refractor','X-Fractor','Prism','RayWave','Wave','Pulsa
 const COLORS = ['Gold','Orange','Red','Blue','Green','Purple','Pink','Black','Aqua','Teal','Sepia','Negative','Superfractor'];
 const BINDERS = ['Binder 1','Binder 2','Top-Loader Box','Graded Slab'];
 const STICKY = ['binder_location','box_source','year','brand_set'];
-const STATUS_CLASS = {'Hold':'s-hold','Buyback Watch':'s-buyback','Grade Watch':'s-grade','Sell Raw':'s-sell','House-Payoff PC':'s-pc','Sold':'s-sold'};
+const STATUS_CLASS = {'Hold':'s-hold','Buyback Watch':'s-buyback','Grade Watch':'s-grade','Sell Raw':'s-sell','House-Payoff PC':'s-pc','Sold':'s-sold','Not found':'s-sold'};
 
 const SETS = ['Topps Chrome Football','Topps Football','Panini Prizm Football','Panini Donruss Football'];
-const state = {cards: [], checklist: [], sync: null, settings: null, meta: null, tab: 'home', show: 'all', q: '', set: '', clFilter: 'all',
+const state = {cards: [], checklist: [], sync: null, settings: null, meta: null, tab: 'binder', show: 'all', q: '', set: '', clFilter: 'all',
   sort: {key: 'newest', dir: -1}, editing: null};
 const setKey = x => `${x.year}|${String(x.brand_set).trim().toLowerCase()}`;
 const setLabel = x => `${x.year} ${String(x.brand_set).trim()}`;
@@ -560,7 +562,7 @@ function tierFor(pattern, color, printRun) {
 }
 
 /* ---------- views ---------- */
-const live = c => c.status !== 'Sold';
+const live = c => c.status !== 'Sold' && c.status !== 'Not found';
 // MVP buyback only covers base cards and parallels from the regular 2026 Topps Chrome Football release
 const inBuyback = c => Number(c.year) === 2026 && String(c.brand_set).trim().toLowerCase() === 'topps chrome football' && ['Base', 'Rookie'].includes(c.card_type);
 // ---- pack odds, from Topps' official odds sheets. "1 in N packs" for ANY card of that kind,
@@ -715,6 +717,14 @@ const TABS = [
     empty: 'No eligible cards. Only 2026 Topps Chrome Football base cards and parallels qualify for the MVP buyback.'},
   {id: 'checklist', label: 'Checklists', icon: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2', filter: () => true, noCount: true, empty: ''},
 ];
+const NAV = [   // the bar: four places to go, everything else under More
+  {id: 'binder', label: 'My Cards', icon: 'M5 3h12a2 2 0 012 2v16H7a2 2 0 01-2-2zM9 3v18M12 8h4M12 12h4'},
+  {id: 'sets', label: 'Sets', icon: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z'},
+  {id: 'scan', label: 'Scan', icon: 'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M12 9a3 3 0 100 6 3 3 0 000-6z'},
+  {id: 'review', label: 'Review', icon: 'M12 4l9 16H3zM12 10v4M12 17v.5'},
+  {id: 'more', label: 'More', icon: 'M5 12h.01M12 12h.01M19 12h.01'},
+];
+const V2TABS = ['binder', 'sets', 'scan', 'review'];
 const SORTS = {
   newest: {get: c => c.id, dir: -1}, player: {get: c => c.player.toLowerCase(), dir: 1},
   raw: {get: c => c.raw_comp, dir: -1}, net10: {get: c => gradeMath(c).net10, dir: -1},
@@ -829,6 +839,9 @@ function render() {
   const sum = (list, f) => list.reduce((t, c) => t + (f(c) || 0), 0);
   state.dups = {}; for (const c of liveCards) state.dups[dupKey(c)] = (state.dups[dupKey(c)] || 0) + 1;
   document.body.dataset.tab = state.tab;
+  const v2 = !!window.V2 && V2TABS.includes(state.tab);
+  document.body.classList.toggle('v2on', v2);
+  if (window.V2) V2.before();
   const pay = mvpPayouts(), estAll = liveCards.filter(isEst).length, grade = cards.filter(TABS.find(t => t.id === 'grade').filter).length;
   const realL = liveCards.filter(c => c.raw_comp != null && !isEst(c)), estL = liveCards.filter(isEst);
   const vReal = sum(realL, c => c.raw_comp), vEst = sum(estL, c => c.raw_comp), vTot = vReal + vEst || 1;
@@ -850,7 +863,13 @@ function render() {
   $('#sampleBar').hidden = !samples;
   $('#sampleText').textContent = `${samples} sample card${samples === 1 ? '' : 's'} loaded (made-up values) — clear them when you're ready to log your own.`;
 
-  $('#tabs').innerHTML = TABS.map(t => `<button class="tab" role="tab" data-tab="${t.id}" aria-selected="${t.id === state.tab}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t.icon}"/></svg><span>${t.label}</span>${t.noCount ? '' : `<i>${cards.filter(t.filter).length}</i>`}</button>`).join('');
+  $('#tabs').innerHTML = NAV.map(t => `<button class="tab" role="tab" data-tab="${t.id}" aria-selected="${t.id === state.tab || (t.id === 'more' && !V2TABS.includes(state.tab))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t.icon}"/></svg><span>${t.label}</span></button>`).join('');
+  if (v2) {   // the binder, sets, scan and review screens draw themselves
+    const typing = document.activeElement && $('#v2').contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+    if (!(typing && render.last === state.tab)) V2[state.tab]();
+    render.last = state.tab; V2.badge(); return;
+  }
+  render.last = state.tab; if (window.V2) V2.badge();
   $('#sort').value = state.sort.key;
   $('#feeSel').innerHTML = s.fees.map((f, i) => `<option value="${i}" ${i === s.active_fee ? 'selected' : ''}>${esc(f.name)} ${money(f.price)} + ${money(shipEach())} shipping</option>`).join('');
 
@@ -972,7 +991,7 @@ function renderChecklist() {
   for (const x of items) (listed[normNum(x.card_number)] ||= []).push(String(x.player).trim().toLowerCase());
   const owned = {}, extras = [];
   for (const c of state.cards) {
-    if (setKey(c) !== key || c.status === 'Sold') continue;
+    if (setKey(c) !== key || !live(c)) continue;
     const n = normNum(c.card_number), names = listed[n];
     // inserts and autos often reuse low numbers, so they only count when the player matches too
     const loose = c.card_type === 'Insert' || c.card_type === 'Auto';
@@ -1008,12 +1027,12 @@ function renderChecklist() {
 }
 
 function setTab(id, sortKey) {
+  (setTab.y ||= {})[state.tab] = scrollY;   // each screen keeps its own place
   state.tab = id;
   const key = sortKey || (id === 'grade' ? 'net10' : id === 'buyback' ? 'tier' : 'newest');
   state.sort = {key, dir: SORTS[key].dir};
-  render();
-  const sel = $('.tab[aria-selected=true]');
-  sel.parentNode.scrollLeft = sel.offsetLeft - 40;  // keep the active tab in view on a phone
+  render.last = null; render();
+  scrollTo(0, setTab.y[id] || 0);
 }
 
 /* ---------- card dialog ---------- */
@@ -1329,7 +1348,7 @@ $('#clist').onclick = e => {
 
 /* ---------- wiring ---------- */
 $('#btnAdd').onclick = $('#fab').onclick = openAdd;
-$('#tabs').onclick = e => { const t = e.target.closest('[data-tab]'); if (t) setTab(t.dataset.tab); };
+$('#tabs').onclick = e => { const t = e.target.closest('[data-tab]'); if (!t) return; t.dataset.tab === 'more' ? $('#moreDlg').showModal() : setTab(t.dataset.tab); };
 $('#stats').onclick = e => {
   const t = e.target.closest('[data-go],[data-show]'); if (!t) return;
   if (t.dataset.show) { state.q = ''; state.set = ''; $('#q').value = ''; state.show = t.dataset.show; setTab('all', t.dataset.show === 'numbered' ? 'rare' : 'raw'); }
@@ -1382,8 +1401,10 @@ mobile.addEventListener('change', render);
     $('#selBox').innerHTML = opts(state.meta.box_sources);
     $('#selStatus').innerHTML = opts(state.meta.statuses);
     render();
+    await V2.init(); render();
   } catch (e) { fail(e); }
 })();
 </script>
+<script src="vault.js"></script>
 </body>
 </html>
