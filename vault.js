@@ -484,9 +484,11 @@ function renderScan() {
   else h += `<div class="findbar"><select id="scPage">${pages.map(p => `<option value="${esc(p.page)}" ${p.page === s.fillPage ? 'selected' : ''}>${esc(p.page)} · ${p.need ? p.need + ' without a photo' : 'all have photos'}</option>`).join('') || '<option>No pages logged</option>'}</select></div>
     ${fp ? `<div class="igrid">${[...Array(9)].map((_, i) => { const c = fp.cards[i + 1]; return `<div class="ig ${c ? (imgSrc(c.front_image_path) ? 'saved' : 'review') : 'empty'}"><u>${i + 1}</u>${c && imgSrc(c.front_image_path) ? `<img src="${esc(imgSrc(c.front_image_path))}" alt="">` : ''}<span>${c ? esc(c.player) : 'nothing logged'}</span></div>`; }).join('')}</div>
     <p class="note">The photo is attached to the cards already logged in these slots. No new copies are added. The label ${esc(fp.page)} records where Gemini saw them, so a card that has moved is flagged for you.</p>` : ''}`;
-  h += `<button class="bigbtn" data-cam>${secure ? 'Open camera' : 'Take photo'}</button>
+  const lastCap = (() => { const b = curBatch(), sb = (V.batches || []).find(x => x.client_id === b.client_id); return sb && sb.captures.length ? sb.captures[sb.captures.length - 1] : null; })();
+  h += `<label class="bigbtn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Take photo<input type="file" id="scShot" accept="image/*" capture="environment" hidden></label>
+    <p class="note" style="margin:6px 0 0">Uses your phone's own camera at full quality, which reads the small card numbers best. Fill the frame with the page.</p>
     <div class="rowbtns" style="margin-top:0"><label class="btn" style="color:var(--text);display:inline-flex;align-items:center">From gallery<input type="file" id="scFiles" accept="image/*" multiple hidden></label>
-      ${secure ? `<label class="btn" style="color:var(--text);display:inline-flex;align-items:center">Full-quality photo<input type="file" id="scShot" accept="image/*" capture="environment" hidden></label>` : ''}
+      ${secure ? '<button class="btn" data-cam>Quick camera (less sharp)</button>' : ''}${lastCap && !V.queue.length ? `<button class="btn" data-rmcap="${lastCap.id}" data-rmside="${lastCap.side}">Remove the last photo (${lastCap.side === 'back' ? 'back' : 'front'} of ${esc(lastCap.page)})</button>` : ''}
       ${b && b.captures.length ? '<button class="btn" data-newbatch>Start a new batch</button>' : ''}</div>
     ${secure ? '' : `<p class="warn">The live camera needs the secure address. On your phone open <b>https://${esc(location.hostname)}:${Number(location.port || 80) + 1}</b> and accept the one-time warning. Until then, Take photo uses the phone's own camera app, one shot at a time.</p>`}
     <div class="qline">${local ? `<span class="q l">${local} saved on this phone, waiting to send</span>` : ''}${failedLocal ? `<span class="q bad">${failedLocal} could not send</span>` : ''}
@@ -787,6 +789,13 @@ async function onClick(e) {
   if (d.intent) { V.scan.intent = d.intent; LSS('intent', d.intent); return renderScan(); }
   if (d.mode) { V.scan.mode = d.mode; LSS('mode', d.mode); return renderScan(); }
   if (d.noback !== undefined) { setExpect('front'); return draw(); }
+  if (d.rmcap) {
+    if (!confirm('Remove that photo so you can take it again? Cards already saved are not affected.')) return;
+    try { const r = await api('/api/scan/captures/' + d.rmcap, {method: 'DELETE'}); const b = curBatch();
+      if (r.side === 'back') b.expect = 'back'; else { b.expect = 'front'; b.n = Math.max(0, b.n - 1); b.lastFront = ''; }
+      LSS('batch', JSON.stringify(b)); await refreshBatches(); toast('Photo removed. Next: ' + nextLabel()); } catch (e) { fail(e); }
+    return;
+  }
   if (d.cam !== undefined) return openCam('front');
   if (d.back !== undefined) return openCam('back');
   if (d.newbatch !== undefined) { curBatch(true); toast('New batch started'); return renderScan(); }
