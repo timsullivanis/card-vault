@@ -136,14 +136,77 @@ async function askFinish(targets) {   // targets: [{item_id, key} | {card_id, ke
   const fresh = targets.filter(t => !V.finAsked.has(t.item_id ? 'i' + t.item_id : 'c' + t.card_id)).slice(0, 40);
   if (!fresh.length || RO) return false;
   const sets = {}; for (const t of fresh) { V.finAsked.add(t.item_id ? 'i' + t.item_id : 'c' + t.card_id); sets[t.key] ||= finChoices(t.key); }
-  try { const r = await api('/api/finish/suggest', sendJSON('POST', {sets, targets: fresh})); Object.assign(V.fin, r.results); V.finAcc = r.accuracy || {}; return true; } catch { return false; }
+  try { const r = await api('/api/finish/suggest', sendJSON('POST', {sets, targets: fresh})); Object.assign(V.fin, r.results); V.finAcc = r.accuracy || {}; await askQuote(Object.keys(r.results)); return true; } catch { return false; }
+}
+/* ---------- likely price: raw, PSA 8, 9, 10 ---------- */
+V.prices = null; V.quote = {};
+async function loadPrices() { if (RO) return; try { V.prices = (await api('/api/prices')).cards; } catch {} }
+async function askQuote(tids) {   // what the card would be worth in each finish still in the running
+  const items = [];
+  for (const tid of tids) {
+    const f = V.fin[tid]; if (!f || !f.ranked.length) continue;
+    const src = tid[0] === 'c' ? state.cards.find(c => c.id === Number(tid.slice(1))) : (V.batches.flatMap(b => b.items).find(i => i.id === Number(tid.slice(1))) || {}).pick;
+    if (!src || !src.card_number) continue;
+    items.push({id: tid, year: Number(src.year), brand_set: src.brand_set, card_number: src.card_number, player: src.player,
+      labels: f.ranked.slice(0, 4).map(r => ({label: r.label, ...finishFields(r.label)}))});
+  }
+  if (!items.length) return;
+  try { Object.assign(V.quote, (await api('/api/prices/quote', sendJSON('POST', {items}))).items); } catch {}
+}
+const BASIS = {sold: (x) => `${x.n} sale${x.n === 1 ? '' : 's'}`, logged: () => 'logged', typical: x => `typical of ${x.n} of yours`, model: () => 'rough guess'};
+function ladderHTML(l, c) {
+  if (!l || l.raw.value == null && l['10'].value == null) return '';
+  const cell = (k, name) => { const x = l[k]; const soft = x.basis === 'model' || x.basis === 'typical' || (c && x.basis === 'logged' && (k === 'raw' ? isEst(c) : psaEst(c)));
+    return `<div class="lad ${x.basis}"><small>${name}</small><b>${x.value == null ? '—' : (soft ? '~' : '') + money(x.value)}</b><i>${x.value == null ? 'no data' : BASIS[x.basis](x) + (soft && x.basis === 'logged' ? ', estimate' : '')}</i></div>`; };
+  return `<div class="ladder">${cell('raw', 'Raw')}${cell('8', 'PSA 8')}${cell('9', 'PSA 9')}${cell('10', 'PSA 10')}</div>`;
+}
+const ladderNote = l => !l ? '' : Object.values(l).some(x => x.basis === 'model') ? '<p class="note" style="margin:4px 0 0">"Rough guess" is a rule of thumb from the raw price, not sales. Import sold listings in Market &amp; deals to replace it with real numbers.</p>' : '';
+function quoteLine(tid, label) {
+  const l = (V.quote[tid] || {})[label]; if (!l || l.raw.value == null) return '';
+  const v = k => l[k].value == null ? '—' : (l[k].basis === 'sold' || l[k].basis === 'logged' ? '' : '~') + money(l[k].value);
+  return `<small class="finpx">If so: raw ${v('raw')} · PSA 8 ${v('8')} · 9 ${v('9')} · 10 ${v('10')} <span>(${BASIS[l.raw.basis](l.raw)})</span></small>`;
 }
 function finBlock(tid, current) {
   const f = V.fin[tid]; if (!f || !f.ranked.length) return '';
   const top = f.ranked.filter((r, n) => n === 0 || r.score > 0).slice(0, 3);
   return `<div class="finsug"><span class="sub">Likeliest, with the reason${f.only ? ` · the serial /${f.run} fits only ${esc(f.only)}` : ''}</span>${top.map(r =>
-    `<button type="button" class="finopt" data-finish="${esc(r.label)}" aria-pressed="${r.label === current}"><b>${esc(r.label)}</b><small>${esc(r.why.join(' · ') || 'nothing rules it out')}</small></button>`).join('')}
-    <span class="sub">${f.known ? `Compared with ${f.known} of your photographed cards from this set.` : 'No photographed cards with a known finish in this set yet, so this rests on the serial, the back stamp and border colour only.'}</span></div>`;
+    `<button type="button" class="finopt" data-finish="${esc(r.label)}" aria-pressed="${r.label === current}"><b>${esc(r.label)}</b><small>${esc(r.why.join(' · ') || 'nothing rules it out')}</small>${quoteLine(tid, r.label)}</button>`).join('')}
+    ${lookFor(top.map(r => r.label), f.run, f.stamp, f.back_read)}<span class="sub">${f.known ? `Compared with ${f.known} of your photographed cards from this set.` : 'No photographed cards with a known finish in this set yet, so this rests on the serial, the back stamp and border colour only.'}</span></div>`;
+}
+/* ---------- what to look for on the card itself, when the app cannot settle the finish ---------- */
+const TELLS = {   // general Topps Chrome traits, not checked against this year's cards one by one
+  'Base': 'Plain mirror-silver chrome. Tilt it under a light: the shine stays silver, with no rainbow and no repeating pattern.',
+  'Refractor': 'Tilt it under a light: a smooth rainbow sweeps across the whole card, with no repeating shapes in it.',
+  'X-Fractor': 'A grid of small squares, like a checkerboard, across the whole card. Easiest to see in the background behind the player.',
+  'Prism': 'Angular shards, like cracked or shattered glass.',
+  'RayWave': 'Curved, rippling lines that fan out across the card.',
+  'Wave': 'Rows of even wavy lines running across the card.',
+  'Lava': 'Rounded blobs and swirls, like a lava lamp.',
+  'Pulsar': 'Rings of dots spreading out from a centre point.',
+  'Geometric': 'Repeating triangles or other hard-edged shapes.',
+  'Shimmer': 'Fine glitter-like sparkle that twinkles as you tilt it, with no clear shapes.',
+  'Speckle': 'Scattered small flecks or dots.',
+  'Mini-Diamond': 'A tight pattern of tiny diamonds.',
+  'Negative': 'The photo looks like a film negative, with light and dark swapped.',
+  'Football Leather': 'A pebbled texture like the surface of a football.',
+  'Flash': 'Bright streaks or bursts of light in the background.',
+  'Foil': 'A flat foil shine rather than a rainbow.',
+  'Superfractor': 'Gold all over with a spiral pattern, and numbered 1/1.',
+};
+const tellFor = pat => TELLS[pat] || TELLS[Object.keys(TELLS).find(k => k !== 'Base' && pat.toLowerCase().includes(k.toLowerCase())) || ''] || '';
+function lookFor(labels, run, stamp, backSeen) {
+  const c = [...new Set(labels)].map(l => { const f = finishFields(l); return {label: l, color: f.color, pattern: f.pattern, run: l === 'Base' ? 0 : RUNS[l.split(' ')[0].toLowerCase()] || 0}; });
+  if (c.length < 2) return '';
+  const steps = [], hasBase = c.some(x => x.label === 'Base'), numbered = c.filter(x => x.run);
+  if (!run && numbered.length) steps.push(`<b>Look for a stamped serial number</b> (like 12/50), on the back first, then the front. ${numbered.map(x => `/${x.run} means ${esc(x.label.split(' ')[0])}`).join('; ')}. ${c.some(x => !x.run) ? `No number at all points to ${esc(c.filter(x => !x.run).map(x => x.label).join(' or '))}.` : ''} <span class="muted">These print runs are the usual Topps Chrome ones; I have not checked each against this year's odds sheet.</span>`);
+  if (hasBase && !stamp) steps.push(`<b>Read the small print on the back</b>, near the card number${backSeen ? ' (I could not find it in your photo)' : ''}. If it says REFRACTOR or names a parallel, it is not base. Base has no such word.`);
+  if (hasBase) steps.push(`<b>Tilt it under a light.</b> ${TELLS.Base} Any rainbow or pattern means a parallel.`);
+  const pats = [...new Set(c.filter(x => x.label !== 'Base').map(x => x.pattern))];
+  if (pats.length > 1 || (pats.length === 1 && !hasBase && pats[0] !== 'Refractor')) for (const p of pats) { const t = tellFor(p); if (t) steps.push(`<b>${esc(p)}:</b> ${t}`); }
+  const cols = [...new Set(c.filter(x => x.color && !['Silver', 'Brown'].includes(x.color)).map(x => x.color))];
+  if (cols.length > 1) steps.push(`<b>Check the border colour in daylight</b>, not under a warm lamp: ${cols.map(esc).join(' or ')}. Gold and orange, or blue and purple, are the pairs that get mixed up; the serial number settles it.`);
+  if (!steps.length) return '';
+  return `<details class="look" open><summary>What to look for on the card</summary><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol><p class="sub">If it is still not clear, leave it as "not confirmed". A close-up of the card tilted under a light, front and back, is the best thing to send me.</p></details>`;
 }
 function accLine() {
   const rows = Object.entries(V.finAcc).filter(([, a]) => a.tested >= 10);
@@ -409,7 +472,7 @@ function renderScan() {
   if (s.intent === 'add') h += `${setChips(V.set, false, 'data-set')}
     <div class="seg"><button data-mode="page" aria-pressed="${s.mode === 'page'}">Binder page</button><button data-mode="single" aria-pressed="${s.mode === 'single'}">One card</button><button data-mode="loose" aria-pressed="${s.mode === 'loose'}">Loose cards</button></div>
     <div class="findbar"><input id="scBinder" type="text" value="${esc(s.binder)}" placeholder="Where these cards live (Binder 1, Box…)" aria-label="Location"></div>
-    <p class="note">${esc(setName(V.set))} is used as a hint; cards from another set go to Review. ${s.mode === 'page' ? 'Fill the gold frame with the page: slots are numbered left to right, top to bottom.' : s.mode === 'loose' ? 'Lay 2 to 9 cards apart on a plain, darker surface.' : 'One card, filling the frame.'}</p>`;
+    <p class="note">${esc(setName(V.set))} is used as a hint; cards from another set go to Review. ${s.mode === 'page' ? 'Get the whole page in view, any way up. Keep shooting: front, then back, then the next page. Photos wait in a queue and are read in order, and questions collect in Review for when you are done.' : s.mode === 'loose' ? 'Lay 2 to 9 cards apart on a plain, darker surface.' : 'One card, filling the frame.'}</p>`;
   else h += `<div class="findbar"><select id="scPage">${pages.map(p => `<option value="${esc(p.page)}" ${p.page === s.fillPage ? 'selected' : ''}>${esc(p.page)} · ${p.need ? p.need + ' without a photo' : 'all have photos'}</option>`).join('') || '<option>No pages logged</option>'}</select></div>
     ${fp ? `<div class="igrid">${[...Array(9)].map((_, i) => { const c = fp.cards[i + 1]; return `<div class="ig ${c ? (imgSrc(c.front_image_path) ? 'saved' : 'review') : 'empty'}"><u>${i + 1}</u>${c && imgSrc(c.front_image_path) ? `<img src="${esc(imgSrc(c.front_image_path))}" alt="">` : ''}<span>${c ? esc(c.player) : 'nothing logged'}</span></div>`; }).join('')}</div>
     <p class="note">The photo is attached to the cards already logged in these slots. No new copies are added. The label ${esc(fp.page)} records where Gemini saw them, so a card that has moved is flagged for you.</p>` : ''}`;
@@ -569,6 +632,8 @@ openEdit = async id => {
   const at = V.order.indexOf(id), sibs = state.cards.filter(x => x.id !== id && live(x) && setKey(x) === setKey(c) && normNum(x.card_number) === normNum(c.card_number) && nameKey(x.player) === nameKey(c.player));
   const more = state.cards.filter(x => live(x) && nameKey(x.player) === nameKey(c.player)).length;
   let h = at >= 0 && V.order.length > 1 ? `<div class="navrow"><button type="button" class="btn small" data-step="-1" ${at ? '' : 'disabled'}>‹ Prev</button><span>${at + 1} of ${V.order.length} · swipe to browse</span><button type="button" class="btn small" data-step="1" ${at < V.order.length - 1 ? '' : 'disabled'}>Next ›</button></div>` : '';
+  if (!RO && V.prices && V.prices[c.id]) h += `<div class="sec" style="padding:10px 2px 6px">Likely price${c.finish_state === 'unknown' ? ' <span class="muted" style="font-weight:400">(for the finish as logged; not confirmed)</span>' : ''}</div>${ladderHTML(V.prices[c.id], c)}${ladderNote(V.prices[c.id])}`;
+  else if (!RO && !V.prices) loadPrices().then(() => { if (V.prices && state.editing === c.id) openEdit(c.id); });
   if (c.finish_state === 'unknown' && !RO) h += `<div class="fin"><b>Which finish is this card?</b>${finBlock('c' + c.id, '')}${finishPicker(setKey(c), c.serial_num, '', '')}</div>`;
   if (c.finish_state === 'unknown' && !RO && imgSrc(c.front_image_path) && !V.fin['c' + c.id]) askFinish([{card_id: c.id, key: setKey(c)}]).then(got => { if (got && state.editing === c.id) openEdit(c.id); });
   if (sibs.length || more > 1) h += `<div class="vers">${sibs.map(x => `<button type="button" class="chipb" data-open="${x.id}">${esc(finishOf(x))}${x.serial_num ? ' ' + esc(x.serial_num) : ''}</button>`).join('')}
@@ -827,9 +892,9 @@ function condWire() {
 window.gradeNote = c => V.grade[c.id];
 
 window.V2 = {
-  V, ownership, finishOf, isTrueBase, batchSummary, enqueue, refreshBatches, wantList, pump,
+  V, ownership, finishOf, isTrueBase, batchSummary, enqueue, refreshBatches, wantList, pump, lookFor,
   binder: renderBinder, sets: renderSets, scan: renderScan, review: renderReview,
   before() { V.own = {}; }, badge: updateBadge,
-  async init() { shell(); await loadQueue(); if (!RO) { condWire(); api('/api/grade/checks').then(g => { V.grade = g; render(); }).catch(() => {}); await refreshBatches(); if (V.queue.length) pump(); } },
+  async init() { shell(); await loadQueue(); if (!RO) { condWire(); loadPrices(); api('/api/grade/checks').then(g => { V.grade = g; render(); }).catch(() => {}); await refreshBatches(); if (V.queue.length) pump(); } },
 };
 })();
