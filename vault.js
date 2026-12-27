@@ -72,7 +72,7 @@ function insertOwnership(key) {
   const names = x => String(x.player).split(' / ').map(nameKey);
   for (const c of ownership(key).other) {
     let m = (idx.get(normNum(c.card_number) + '|' + (isVar(c) ? 'v' : 'i')) || []).filter(sl => names(sl.x).includes(nameKey(c.player)));
-    if (m.length > 1) { const txt = nameKey(`${c.notes} ${c.variation} ${c.pattern}`), sc = sl => nameKey(sl.x.subset).split(/[^a-z0-9]+/).filter(w => w && txt.includes(w)).length / nameKey(sl.x.subset).split(/[^a-z0-9]+/).filter(Boolean).length;
+    if (m.length > 1) { const txt = `${c.notes} ${c.variation} ${c.pattern}`.toLowerCase(), ws = sl => String(sl.x.subset).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), sc = sl => ws(sl).filter(w => txt.includes(w)).length / ws(sl).length;
       const best = Math.max(...m.map(sc)), n = m.filter(sl => sc(sl) === best); m = best > 0 && n.length === 1 ? n : []; }
     if (!m.length && !isVar(c)) {   // relics often print a code (RGR-OHN) where the checklist uses a plain number: go by player plus the set's name in the notes
       const txt = nameKey(c.notes), words = sl => nameKey(sl.x.subset).split(/[^a-z0-9]+/).filter(Boolean);
@@ -140,8 +140,8 @@ function tile(c, opt = {}) {
   const src = imgSrc(c.front_image_path), n = opt.qty || 1, dark = ['white', 'yellow', 'silver', 'lime green'].includes(String(c.color || '').toLowerCase());
   const body = src ? `<img loading="lazy" decoding="async" src="${esc(src)}" alt="" referrerpolicy="no-referrer">`
     : `<span class="bt-ph" style="background:${tileBg(c)};color:${dark ? '#111' : '#fff'}"><span class="n">#${esc(c.card_number || '—')}</span><b>${esc(c.player)}</b><em>No photo yet</em></span>`;
-  return `<button class="bt" data-id="${c.id}"><span class="bt-img">${body}${n > 1 ? `<span class="bt-q">×${n}</span>` : ''}${opt.flag ? `<span class="bt-flag">${esc(opt.flag)}</span>` : ''}${c.raw_comp != null ? `<span class="bt-val${isEst(c) ? ' est' : ''}">${isEst(c) ? '~' : ''}${money(c.raw_comp)}${n > 1 ? ' ea' : ''}</span>` : ''}</span>
-    <span class="bt-cap"><b>#${esc(c.card_number || '—')} ${esc(c.player)}</b><span>${esc(opt.cap || finishOf(c) + (c.serial_num ? ' · ' + c.serial_num : ''))}</span></span></button>`;
+  return `<button class="bt" data-id="${c.id}"><span class="bt-img">${body}${n > 1 ? `<span class="bt-q">×${n}</span>` : ''}${opt.flag ? `<span class="bt-flag">${esc(opt.flag)}</span>` : ''}</span>
+    <span class="bt-cap"><b>#${esc(c.card_number || '—')} ${esc(c.player)}</b><span>${c.raw_comp != null ? `<i class="cv${isEst(c) ? ' est' : ''}">${isEst(c) ? '~' : ''}${money(c.raw_comp)}${n > 1 ? ' ea' : ''} </i>` : ''}${esc(opt.cap || finishOf(c) + (c.serial_num ? ' · ' + c.serial_num : ''))}</span></span></button>`;
 }
 const missTile = x => `<button class="bt" data-miss="${esc(x.card_number)}"><span class="bt-img miss"><span class="bt-ph miss"><span class="n">#${esc(x.card_number)}</span><b>${esc(x.player)}</b><span>${esc(x.team)}</span></span></span>
   <span class="bt-cap"><b>#${esc(x.card_number)} ${esc(x.player)}</b><span>Missing</span></span></button>`;
