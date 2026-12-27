@@ -121,3 +121,9 @@ body[data-tab=binder] .syncbar,body[data-tab=sets] .syncbar,body[data-tab=scan] 
 .v2on #v2{display:block}
 .v2on .stats,.v2on .tools,.v2on #viewinfo,.v2on #gbar,.v2on .desk,.v2on #mlist,.v2on #home,.v2on #clist,.v2on #empty,.v2on #sampleBar,.v2on .kbdhint{display:none !important}
 .tabs{justify-content:space-around}
+
+.bt-val{position:absolute;right:6px;bottom:6px;background:#000c;color:#7be0a0;border-radius:6px;font-size:12px;font-weight:700;padding:2px 6px}
+.bt-val.est{color:#f2d48b}
+.worth-n{font-size:34px;font-weight:800;line-height:1.1;margin:2px 0 8px}
+.worth-n small{font-size:13px;font-weight:500;opacity:.7;margin-left:8px}
+.bar2.two{background:#f2d48b55}.bar2.two i{background:#7be0a0}

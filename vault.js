@@ -102,7 +102,7 @@ function tile(c, opt = {}) {
   const src = imgSrc(c.front_image_path), n = opt.qty || 1, dark = ['white', 'yellow', 'silver', 'lime green'].includes(String(c.color || '').toLowerCase());
   const body = src ? `<img loading="lazy" decoding="async" src="${esc(src)}" alt="" referrerpolicy="no-referrer">`
     : `<span class="bt-ph" style="background:${tileBg(c)};color:${dark ? '#111' : '#fff'}"><span class="n">#${esc(c.card_number || '—')}</span><b>${esc(c.player)}</b><em>No photo yet</em></span>`;
-  return `<button class="bt" data-id="${c.id}"><span class="bt-img">${body}${n > 1 ? `<span class="bt-q">×${n}</span>` : ''}${opt.flag ? `<span class="bt-flag">${esc(opt.flag)}</span>` : ''}</span>
+  return `<button class="bt" data-id="${c.id}"><span class="bt-img">${body}${n > 1 ? `<span class="bt-q">×${n}</span>` : ''}${opt.flag ? `<span class="bt-flag">${esc(opt.flag)}</span>` : ''}${c.raw_comp != null ? `<span class="bt-val${isEst(c) ? ' est' : ''}">${isEst(c) ? '~' : ''}${money(c.raw_comp)}${n > 1 ? ' ea' : ''}</span>` : ''}</span>
     <span class="bt-cap"><b>#${esc(c.card_number || '—')} ${esc(c.player)}</b><span>${esc(opt.cap || finishOf(c) + (c.serial_num ? ' · ' + c.serial_num : ''))}</span></span></button>`;
 }
 const missTile = x => `<button class="bt" data-miss="${esc(x.card_number)}"><span class="bt-img miss"><span class="bt-ph miss"><span class="n">#${esc(x.card_number)}</span><b>${esc(x.player)}</b><span>${esc(x.team)}</span></span></span>
@@ -122,7 +122,9 @@ function binderList() {
     const k = [setKey(c), isRegular(c) ? 0 : 1, c.card_number, nameKey(c.player), finishOf(c)].join('|');
     if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c);
   }
-  return [...groups.values()].sort((a, b) => setKey(b[0]).localeCompare(setKey(a[0])) || isRegular(b[0]) - isRegular(a[0]) || numSort(a[0].card_number, b[0].card_number) || finishOf(a[0]).localeCompare(finishOf(b[0])));
+  const gs = [...groups.values()];
+  if (V.bsort) return gs.sort((a, b) => (b[0].raw_comp || 0) - (a[0].raw_comp || 0));
+  return gs.sort((a, b) => setKey(b[0]).localeCompare(setKey(a[0])) || isRegular(b[0]) - isRegular(a[0]) || numSort(a[0].card_number, b[0].card_number) || finishOf(a[0]).localeCompare(finishOf(b[0])));
 }
 function batchSummary(b) {
   const live = b.items.filter(i => i.state !== 'empty'), s = {newSet: 0, more: 0, photos: 0, review: 0, saved: 0, skipped: 0};
@@ -154,6 +156,13 @@ function renderBinder() {
   const photos = state.cards.filter(c => live(c) && imgSrc(c.front_image_path)).length;
   let h = setChips(V.bset, true, 'data-bset');
   if (!V.bq) {
+    const mine = state.cards.filter(c => live(c) && (!V.bset || setKey(c) === V.bset)), tot = f => mine.filter(f).reduce((t, c) => t + (c.raw_comp || 0), 0);
+    const vReal = tot(c => !isEst(c)), vEst = tot(isEst), none = mine.filter(c => c.raw_comp == null).length, nEst = mine.filter(isEst).length;
+    h += `<div class="card2 worth"><span class="sub">${V.bset ? esc(setName(V.bset)) : 'My collection'} · ${plural(mine.length, 'card')}</span>
+      <div class="worth-n">${money(Math.round(vReal + vEst))}<small>raw value</small></div>
+      <div class="bar2 two"><i style="width:${vReal + vEst ? vReal / (vReal + vEst) * 100 : 0}%"></i></div>
+      <span class="sub"><b>${money(Math.round(vReal))}</b> from sold prices · <b>${money(Math.round(vEst))}</b> estimated (${nEst} cards)${none ? ` · ${none} with no value yet` : ''}</span>
+      <div class="rowbtns"><button class="btn small" data-bsort aria-pressed="${!!V.bsort}">${V.bsort ? 'Back to card order' : 'Most valuable first'}</button><button class="btn small" data-worth>Value details</button></div></div>`;
     if (o && o.hasList) h += `<div class="card2"><h3>${esc(setName(V.bset))}</h3><span class="sub">${o.physical} cards in the regular set · ${o.other.length} inserts and others</span>
       <div class="prog"><div><b>${o.any}</b> of ${o.total}<small>Any finish</small><div class="bar2"><i style="width:${o.any / o.total * 100}%"></i></div></div>
         <div><b>${o.base}</b> of ${o.total}<small>True base</small><div class="bar2 g"><i style="width:${o.base / o.total * 100}%"></i></div></div></div>
@@ -166,7 +175,7 @@ function renderBinder() {
       <div class="rowbtns">${left ? `<button class="btn small" data-nophoto aria-pressed="${!!V.nophoto}">${V.nophoto ? 'Show all cards' : 'Show the ' + left + ' without a photo'}</button><button class="btn small" data-aside="${left}">I'm done scanning</button>` : ''}${aside ? '<button class="btn small" data-putback>Put the set-aside cards back</button>' : ''}</div></div>`;
     h += `<div class="sec">Recently added<span>${photos} of ${state.cards.length} cards have a photo</span></div><div class="strip">${recent.map(c => tile(c)).join('')}</div>`;
   }
-  h += `<div class="sec">${V.bq ? 'Matches' : V.bset ? 'In order' : 'All my cards'}<span>${plural(groups.length, 'version')} · ${plural(groups.reduce((t, g) => t + g.length, 0), 'card')}</span>
+  h += `<div class="sec">${V.bq ? 'Matches' : V.bsort ? 'Most valuable first' : V.bset ? 'In order' : 'All my cards'}<span>${plural(groups.length, 'version')} · ${plural(groups.reduce((t, g) => t + g.length, 0), 'card')}</span>
       <button class="btn small" data-cols style="float:right;margin-top:-4px">${V.cols3 ? '2 across' : '3 across'}</button></div>
     <div class="bgrid ${V.cols3 ? 'c3' : ''}">${groups.map(g => tile(g.find(c => imgSrc(c.front_image_path)) || g[0], {qty: g.length, flag: g[0].finish_state === 'unknown' ? 'finish?' : ''})).join('') || '<div class="empty" style="grid-column:1/-1">No cards match.</div>'}</div>
     <div class="findbar dock"><input id="bq" type="search" placeholder="Search my cards" value="${esc(V.bq)}" aria-label="Search my cards"></div>`;
@@ -564,6 +573,8 @@ async function onClick(e) {
   if (d.bset !== undefined) { V.bset = d.bset; LSS('bset', V.bset); if (V.bset) { V.set = V.bset; LSS('set', V.set); } scrollTo(0, 0); return renderBinder(); }
   if (d.set !== undefined) { V.set = d.set; LSS('set', V.set); V.sf.team = ''; V.sf.finish = ''; return V2[state.tab](); }
   if (d.cols !== undefined) { V.cols3 = !V.cols3; LSS('cols3', V.cols3 ? '1' : '0'); return renderBinder(); }
+  if (d.bsort !== undefined) { V.bsort = !V.bsort; return renderBinder(); }
+  if (d.worth !== undefined) return setTab('home');
   if (d.nophoto !== undefined) { V.nophoto = !V.nophoto; return renderBinder(); }
   if (d.aside !== undefined) {
     if (!confirm(`Finished scanning everything?\n\n${d.aside} cards have no photo. They will be marked "Not found" and leave your collection, counts and values. Nothing is deleted: a backup is made first, you can put them back, and scanning one later brings it back by itself.`)) return;
