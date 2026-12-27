@@ -153,7 +153,7 @@ async function askQuote(tids) {   // what the card would be worth in each finish
   if (!items.length) return;
   try { Object.assign(V.quote, (await api('/api/prices/quote', sendJSON('POST', {items}))).items); } catch {}
 }
-const BASIS = {sold: (x) => `${x.n} sale${x.n === 1 ? '' : 's'}`, logged: () => 'logged', typical: x => `typical of ${x.n} of yours`, model: () => 'rough guess'};
+const BASIS = {sold: (x) => `${x.n} sale${x.n === 1 ? '' : 's'}`, logged: () => 'logged', typical: x => `typical of your ${x.n} cards in this finish, any player`, model: () => 'rough guess'};
 function ladderHTML(l, c) {
   if (!l || l.raw.value == null && l['10'].value == null) return '';
   const cell = (k, name) => { const x = l[k]; const soft = x.basis === 'model' || x.basis === 'typical' || (c && x.basis === 'logged' && (k === 'raw' ? isEst(c) : psaEst(c)));
