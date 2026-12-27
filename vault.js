@@ -626,7 +626,7 @@ function reviewItem(i, b) {
       <div data-cands>${i.candidates.slice(0, 4).map(x => candBtn(x, x.card_number === p.card_number && x.player === p.player && String(x.brand_set) === String(p.brand_set), x.back ? ' · confirmed by the back' : x.score >= 0.99 ? ' · name matches' : ' · close match')).join('')}</div>
       <input type="search" data-find placeholder="Search: player, set, number (aikman ultra 138)"><div data-found></div>
       ${others ? `<div class="rv-tools">${others}</div>` : ''}</details>
-    <details class="fin rv-more" ${finOpen ? 'open' : ''}><summary>Finish: ${p.finish_state === 'confirmed' ? esc(finishOf(p)) : 'not confirmed'} <span class="muted">${p.finish_state === 'confirmed' ? '' : '(optional now, you can confirm it later)'}</span></summary>${finBlock('i' + i.id, p.finish_state === 'confirmed' ? finishOf(p) : '')}${finishPicker(key, p.serial_num, p.back_stamp, p.finish_state === 'confirmed' ? finishOf(p) : '')}
+    <details class="fin rv-more" ${finOpen ? 'open' : ''}><summary>Finish: ${p.finish_state === 'confirmed' ? esc(finishOf(p)) : target ? esc(finishOf(target)) : 'not confirmed'} <span class="muted">${p.finish_state === 'confirmed' ? '' : target ? '(as logged; open to change it)' : '(optional now, you can confirm it later)'}</span></summary>${finBlock('i' + i.id, p.finish_state === 'confirmed' ? finishOf(p) : '')}${finishPicker(key, p.serial_num, p.back_stamp, p.finish_state === 'confirmed' ? finishOf(p) : '')}
       <input type="text" data-serial placeholder="Serial stamp, e.g. 23/30" value="${esc(p.serial_num || '')}"></details>
     <div class="rv-save">${will}${main}</div>
     <div class="rv-tools">${tools}</div></div>`;
