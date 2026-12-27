@@ -236,3 +236,7 @@ body[data-tab=binder] .syncbar,body[data-tab=sets] .syncbar,body[data-tab=scan] 
 .rv-more[open]>summary{color:var(--text);margin-bottom:6px}
 .rv-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .rv-tools .btn{flex:0 1 auto;white-space:normal;text-align:left}
+
+.nextside{margin:10px 0 0;padding:10px 12px;border:1px solid var(--gold,#e8b34a);border-radius:12px;font-size:15px}
+.nextside b{color:var(--gold,#e8b34a)}
+.nextside .btn{margin-left:8px}

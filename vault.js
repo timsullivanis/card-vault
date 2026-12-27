@@ -398,13 +398,20 @@ function curBatch(fresh) {
   }
   return b;
 }
+const pairedMode = kind => V.scan.intent === 'add' && (kind || V.scan.mode) === 'page';
+const nextSide = () => { const b = curBatch(); return pairedMode() && b.expect === 'back' && b.lastFront ? 'back' : 'front'; };
+function setExpect(side) { const b = curBatch(); b.expect = side; LSS('batch', JSON.stringify(b)); }
+const nextLabel = () => { const b = curBatch(); return nextSide() === 'back' ? `BACK of ${b.lastPage} (flip the page over)` : `FRONT of ${b.tag}-P${b.n + 1}`; };
 async function enqueue(blob, extra = {}) {   // durable on the phone first; the upload happens behind
-  const t0 = performance.now(), b = curBatch(), s = V.scan, back = extra.side === 'back';
+  const t0 = performance.now(), b = curBatch(), s = V.scan, paired = pairedMode(extra.kind);
+  // pages always come as front, then back: the order of the photos says which side each one is
+  const back = paired ? b.expect === 'back' && !!b.lastFront : extra.side === 'back';
   if (!back) { b.n++; }
   const page = b.intent === 'fill' ? b.page : s.mode === 'page' ? `${b.tag}-P${b.n}` : b.tag;
   const rec = {cid: 'c' + uid(), batch: b, blob, kind: extra.kind || s.mode, side: back ? 'back' : 'front', pair: back ? b.lastFront : '', page: back ? b.lastPage : page,
     trim: extra.trim ?? 0.02, state: 'local', tries: 0, at: Date.now()};
   if (!back) { b.lastFront = rec.cid; b.lastPage = page; }
+  if (paired) b.expect = back ? 'front' : 'back';
   LSS('batch', JSON.stringify(b));
   await tx('readwrite', st => st.put(rec));
   V.queue.push(rec);
@@ -442,6 +449,7 @@ let pollT;
 async function refreshBatches() {
   if (RO) return;
   try { V.batches = await api('/api/scan/batches'); } catch { draw(); return; }
+  try { const b = JSON.parse(LS('batch', 'null')); if (b && b.n && !V.queue.length && !V.batches.some(x => x.client_id === b.client_id)) curBatch(true); } catch {}
   draw(); updateBadge();
   clearTimeout(pollT);
   const busy = V.batches.some(b => b.captures.some(c => ['queued', 'processing'].includes(c.state))) || V.queue.length;
@@ -472,7 +480,7 @@ function renderScan() {
   if (s.intent === 'add') h += `${setChips(V.set, false, 'data-set')}
     <div class="seg"><button data-mode="page" aria-pressed="${s.mode === 'page'}">Binder page</button><button data-mode="single" aria-pressed="${s.mode === 'single'}">One card</button><button data-mode="loose" aria-pressed="${s.mode === 'loose'}">Loose cards</button></div>
     <div class="findbar"><input id="scBinder" type="text" value="${esc(s.binder)}" placeholder="Where these cards live (Binder 1, Box…)" aria-label="Location"></div>
-    <p class="note">${esc(setName(V.set))} is used as a hint; cards from another set go to Review. ${s.mode === 'page' ? 'Get the whole page in view, any way up. Keep shooting: front, then back, then the next page. Photos wait in a queue and are read in order, and questions collect in Review for when you are done.' : s.mode === 'loose' ? 'Lay 2 to 9 cards apart on a plain, darker surface.' : 'One card, filling the frame.'}</p>`;
+    <p class="note">${esc(setName(V.set))} is used as a hint; cards from another set go to Review. ${s.mode === 'page' ? 'Get the whole page in view, any way up. Always front first, then the back of the same page, then the next page: the order tells me which side each photo is. Photos wait in a queue and are read in order, and questions collect in Review for when you are done.' : s.mode === 'loose' ? 'Lay 2 to 9 cards apart on a plain, darker surface.' : 'One card, filling the frame.'}</p>${pairedMode() ? `<p class="nextside">Next photo: <b>${esc(nextLabel())}</b>${nextSide() === 'back' ? ' <button class="btn small" data-noback>No back: next page</button>' : ''}</p>` : ''}`;
   else h += `<div class="findbar"><select id="scPage">${pages.map(p => `<option value="${esc(p.page)}" ${p.page === s.fillPage ? 'selected' : ''}>${esc(p.page)} · ${p.need ? p.need + ' without a photo' : 'all have photos'}</option>`).join('') || '<option>No pages logged</option>'}</select></div>
     ${fp ? `<div class="igrid">${[...Array(9)].map((_, i) => { const c = fp.cards[i + 1]; return `<div class="ig ${c ? (imgSrc(c.front_image_path) ? 'saved' : 'review') : 'empty'}"><u>${i + 1}</u>${c && imgSrc(c.front_image_path) ? `<img src="${esc(imgSrc(c.front_image_path))}" alt="">` : ''}<span>${c ? esc(c.player) : 'nothing logged'}</span></div>`; }).join('')}</div>
     <p class="note">The photo is attached to the cards already logged in these slots. No new copies are added. The label ${esc(fp.page)} records where Gemini saw them, so a card that has moved is flagged for you.</p>` : ''}`;
@@ -503,6 +511,7 @@ const cam = {stream: null, side: 'front'};
 async function openCam(side = 'front') {
   if (!(window.isSecureContext && navigator.mediaDevices?.getUserMedia)) return $('#camFallback').click();
   if (V.scan.intent === 'fill' && !V.scan.fillPage) return toast('Pick a page first', true);
+  if (pairedMode()) { if (side === 'back' && curBatch().lastFront) setExpect('back'); side = nextSide(); }
   cam.side = side;
   try {
     cam.stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 3840}, height: {ideal: 2160}}});
@@ -527,9 +536,9 @@ function layoutGuide() {
 }
 function camLabel() {
   const b = curBatch(), s = V.scan;
-  $('#camInfo').textContent = cam.side === 'back' ? `Back of ${b.lastPage || 'the last page'} (flip the page over)` : s.intent === 'fill' ? `Photos for ${s.fillPage}` : s.mode === 'page' ? `Whole page in view, any way up · next: ${b.tag}-P${b.n + 1}` : `${b.tag} · ${b.n} taken`;
-  $('#camBack').hidden = !(s.intent === 'add' && s.mode === 'page' && b.lastFront && cam.side === 'front');
-  $('#camBack').textContent = 'Back of this page';
+  $('#camInfo').textContent = pairedMode() ? 'Now: ' + nextLabel() : cam.side === 'back' ? `Back of ${b.lastPage || 'the last page'} (flip the page over)` : s.intent === 'fill' ? `Photos for ${s.fillPage}` : s.mode === 'page' ? `Whole page in view, any way up · next: ${b.tag}-P${b.n + 1}` : `${b.tag} · ${b.n} taken`;
+  $('#camBack').hidden = !(pairedMode() && cam.side === 'back');
+  $('#camBack').textContent = 'No back: next page';
 }
 async function shoot() {
   const t0 = performance.now(), btn = $('#shutter'), v = $('#camVideo'), r = guideRect().video;
@@ -542,7 +551,8 @@ async function shoot() {
   await enqueue(blob, {side: cam.side, trim: 0});   // already cropped to the frame
   const ms = Math.round(performance.now() - t0);
   V.timing = [...V.timing, ms].slice(-50); LSS('timing', JSON.stringify(V.timing));
-  if (cam.side === 'back' || V.scan.intent === 'fill') { cam.side = 'front'; layoutGuide(); if (V.scan.intent === 'fill') { closeCam(); toast('Photo saved to the queue'); } }
+  if (pairedMode()) { cam.side = nextSide(); layoutGuide(); }
+  else if (cam.side === 'back' || V.scan.intent === 'fill') { cam.side = 'front'; layoutGuide(); if (V.scan.intent === 'fill') { closeCam(); toast('Photo saved to the queue'); } }
   camLabel(); $('#camCount').textContent = `${ms} ms`;
   btn.disabled = false;
 }
@@ -683,8 +693,8 @@ function shell() {
   $('#v2').addEventListener('click', onClick); $('#v2').addEventListener('input', onInput); $('#v2').addEventListener('change', onChange);
   $('#sheetBody').onclick = e => { const t = e.target.closest('[data-id]'); if (t) { $('#sheetDlg').close(); openEdit(Number(t.dataset.id)); } };
   $('#moreDlg').onclick = e => { const t = e.target.closest('[data-more]'); if (!t) return; $('#moreDlg').close(); const m = t.dataset.more; m === 'io' ? $('#btnIO').click() : m === 'set' ? $('#btnSet').click() : setTab(m, m === 'all' ? 'raw' : undefined); };
-  $('#shutter').onclick = shoot; $('#camClose').onclick = closeCam; $('#camBack').onclick = () => { cam.side = 'back'; layoutGuide(); camLabel(); };
-  $('#camFallback').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f, {side: cam.side}); cam.side = 'front'; };
+  $('#shutter').onclick = shoot; $('#camClose').onclick = closeCam; $('#camBack').onclick = () => { setExpect('front'); cam.side = 'front'; layoutGuide(); camLabel(); };
+  $('#camFallback').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f, pairedMode() ? {} : {side: cam.side}); cam.side = 'front'; };
   addEventListener('resize', () => cam.stream && layoutGuide());
   $('#zoomX').onclick = () => $('#zoom').style.display = 'none';
   $('#zoom img').onclick = () => $('#zoom').classList.toggle('big');
@@ -768,6 +778,7 @@ async function onClick(e) {
   if (d.slot !== undefined) { const s = ownership(V.set).slots.find(x => x.x.card_number === d.slot); if (s && s.copies.length > 1) return versionsSheet(d.slot); }
   if (d.intent) { V.scan.intent = d.intent; LSS('intent', d.intent); return renderScan(); }
   if (d.mode) { V.scan.mode = d.mode; LSS('mode', d.mode); return renderScan(); }
+  if (d.noback !== undefined) { setExpect('front'); return draw(); }
   if (d.cam !== undefined) return openCam('front');
   if (d.back !== undefined) return openCam('back');
   if (d.newbatch !== undefined) { curBatch(true); toast('New batch started'); return renderScan(); }
