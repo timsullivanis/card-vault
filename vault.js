@@ -496,12 +496,18 @@ async function flatbedInfo() { if (FB.asked || RO) return; FB.asked = true; try 
 // the sound is set up on the Scan button press.
 let chimeCtx = null;
 function chimeReady() { try { chimeCtx ||= new (window.AudioContext || window.webkitAudioContext)(); if (chimeCtx.state === 'suspended') chimeCtx.resume(); } catch {} }
-function chime(notes) {
+function say(words) {   // a spoken word carries across a room better than a tone
+  try { if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(words); u.rate = 0.95; u.volume = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
+}
+function chime(notes, words) {
+  if (words) setTimeout(() => say(words), notes.length * 220 + 250);
+  if (!chimeCtx) chimeReady();
   if (!chimeCtx) return;
   try {
+    if (chimeCtx.state === 'suspended') chimeCtx.resume();
     notes.forEach((hz, n) => { const o = chimeCtx.createOscillator(), g = chimeCtx.createGain(), t = chimeCtx.currentTime + n * 0.22;
-      o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-      o.connect(g); g.connect(chimeCtx.destination); o.start(t); o.stop(t + 0.65); });
+      o.type = 'triangle'; o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      o.connect(g); g.connect(chimeCtx.destination); o.start(t); o.stop(t + 0.95); });
   } catch {}
 }
 async function flatbedCollect() {
@@ -509,7 +515,7 @@ async function flatbedCollect() {
   const id = r.headers.get('X-Scan-Id') || '', side = nextSide();
   await enqueue(await r.blob(), {src: 'flatbed', side});
   await fetch('/api/scan/flatbed/claim?id=' + encodeURIComponent(id), {method: 'POST'}).catch(() => {});
-  chime([660, 880]);
+  chime([660, 880, 1100], side === 'back' ? 'Next page' : 'Flip it over');
   toast(side === 'back' ? 'Collected the back that was scanned. Put the next page on the glass.' : 'Collected the scan that was waiting.');
   return true;
 }
@@ -534,9 +540,9 @@ async function flatbedScan() {
     const side = nextSide(), scanId = r.headers.get('X-Scan-Id') || '';
     await enqueue(await r.blob(), {src: 'flatbed', side});
     if (scanId) fetch('/api/scan/flatbed/claim?id=' + encodeURIComponent(scanId), {method: 'POST'}).catch(() => {});
-    chime([660, 880]);
+    chime([660, 880, 1100], !pairedMode() ? 'Scan done' : side === 'back' ? 'Next page' : 'Flip it over');
     toast(pairedMode() ? (side === 'back' ? 'Back scanned. Put the next page on the glass.' : 'Front scanned. Now flip the page over and scan again.') : 'Scanned');
-  } catch (e) { chime([330, 247]); toast(e.message || 'Scan failed', true); }
+  } catch (e) { chime([330, 247], 'Scan failed'); toast(e.message || 'Scan failed', true); }
   finally { FB.busy = false; draw(); }
 }
 function pagesToFill() {
