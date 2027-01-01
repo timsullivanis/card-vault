@@ -246,3 +246,5 @@ body[data-tab=binder] .syncbar,body[data-tab=sets] .syncbar,body[data-tab=scan] 
 .rv-will b{opacity:1}
 
 .warnq{margin:4px 0 0;font-size:13px;color:#ffb347;font-weight:600;text-transform:none;letter-spacing:0}
+
+.fcback{margin:8px 0}.fcback img{display:block;width:100%;max-width:420px;border-radius:8px;border:1px solid #2a3442;cursor:zoom-in}
