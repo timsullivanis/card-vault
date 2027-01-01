@@ -484,16 +484,38 @@ function updateBadge() { const t = $('.tab[data-tab=review]'); if (!t) return; t
 /* ---------- Scan ---------- */
 // The flatbed on this computer's printer: one press scans the glass and queues the picture like a photo.
 const FB = {info: null, asked: false, busy: false, t0: 0, dpi: LS('fbdpi', '300') === '600' ? 600 : 300};
-async function flatbedInfo() { if (FB.asked || RO) return; FB.asked = true; try { FB.info = await api('/api/scan/flatbed'); } catch { FB.info = null; } if (FB.info?.available) draw(); }
+async function flatbedInfo() { if (FB.asked || RO) return; FB.asked = true; try { FB.info = await api('/api/scan/flatbed'); } catch { FB.info = null; } if (FB.info?.available) { draw(); flatbedResume(); } }
+// A scan started before this page was refreshed (or in another tab) is still running or waiting on the computer: show
+// the scanner as busy until it ends, then collect the picture, so a scan is never lost or done twice.
+async function flatbedCollect() {
+  const r = await fetch('/api/scan/flatbed/last'); if (!r.ok) return false;
+  const id = r.headers.get('X-Scan-Id') || '', side = nextSide();
+  await enqueue(await r.blob(), {src: 'flatbed', side});
+  await fetch('/api/scan/flatbed/claim?id=' + encodeURIComponent(id), {method: 'POST'}).catch(() => {});
+  toast(side === 'back' ? 'Collected the back that was scanned. Put the next page on the glass.' : 'Collected the scan that was waiting.');
+  return true;
+}
+async function flatbedResume() {
+  if (FB.busy || FB.resuming) return;
+  let st = FB.info; if (!st?.busy && !st?.waiting) return;
+  FB.resuming = true; FB.busy = true; draw();
+  try {
+    for (let n = 0; st?.busy && n < 120; n++) { await new Promise(r => setTimeout(r, 3000)); st = await api('/api/scan/flatbed').catch(() => st); }
+    if (st?.waiting) await flatbedCollect();
+  } catch (e) { toast(e.message || 'Could not collect the scan', true); }
+  finally { FB.busy = false; FB.resuming = false; draw(); }
+}
 async function flatbedScan() {
   if (FB.busy) return;
   if (V.scan.intent === 'fill' && !V.scan.fillPage) return toast('Pick a page first', true);
   FB.busy = true; FB.t0 = Date.now(); draw();
   try {
     const r = await fetch('/api/scan/flatbed?dpi=' + FB.dpi, {method: 'POST'});
+    if (r.status === 409) { FB.busy = false; FB.info = await api('/api/scan/flatbed'); return flatbedResume(); }
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
-    const side = nextSide();
+    const side = nextSide(), scanId = r.headers.get('X-Scan-Id') || '';
     await enqueue(await r.blob(), {src: 'flatbed', side});
+    if (scanId) fetch('/api/scan/flatbed/claim?id=' + encodeURIComponent(scanId), {method: 'POST'}).catch(() => {});
     toast(pairedMode() ? (side === 'back' ? 'Back scanned. Put the next page on the glass.' : 'Front scanned. Now flip the page over and scan again.') : 'Scanned');
   } catch (e) { toast(e.message || 'Scan failed', true); }
   finally { FB.busy = false; draw(); }
