@@ -205,7 +205,7 @@ const GUIDES = {
   '2026|topps football': ['HobbyMonitor\'s guide to the same foils in the basketball set', 'https://www.hobbymonitor.com/insights/2026-27-topps-flagship-basketball-parallels-and-variations-how-to-spot-every-one-with-odds'],
 };
 function sampleOf(label, key) {
-  const line = k => String(k).split('|')[1] || '', ok = c => c.finish_state === 'confirmed' && !c.deleted_at && c.front_image_path && finishOf(c) === label;
+  const line = k => String(k).split('|')[1] || '', ok = c => c.finish_state === 'confirmed' && !c.deleted_at && c.front_image_path && finishOf(c).replace(/^Brown (?=Football Leather)/, '') === label;
   const mine = state.cards.filter(ok), c = mine.find(c => setKey(c) === key) || (label === 'Base' ? null : mine.find(c => line(setKey(c)) === line(key)));
   if (!c) return '';
   const src = imgSrc(c.front_image_path), other = setKey(c) !== key;
@@ -280,7 +280,7 @@ function describeFinish(label, key) {
   const cols = COLOUR_WORDS.filter(c => new RegExp('\\b' + c + '\\b').test(low));
   if (cols.length && !/red.white.*blue/.test(low)) parts.push(`${cols.map(c => c[0].toUpperCase() + c.slice(1)).join(' and ')} colouring${cols.length === 1 ? ', most visible in the border' : ''}.`);
   const seen = new Set();
-  for (const [w, t] of LOOKS) if (low.includes(w) && ![...seen].some(x => x.includes(w))) { seen.add(w); parts.push(t); }
+  for (const [w, t] of LOOKS) if (low.includes(w) && ![...seen].some(x => x.includes(w)) && !(w === 'refractor' && seen.size)) { seen.add(w); parts.push(t); }
   if (!parts.length) parts.push('No description yet for this one.');
   const run = runOf(label, key);
   parts.push(run < 0 ? `Numbered; the print run depends on the tier: ${SELECT_TIER_RUNS[label] || 'varies'}.` : run === 1 ? 'One of one: stamped 1/1.' : run ? `Numbered: stamped with a serial out of ${run}.` : 'Not numbered.');
