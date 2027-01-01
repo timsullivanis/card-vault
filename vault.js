@@ -793,6 +793,32 @@ function reviewItem(i, b) {
     <div class="rv-save">${will}${main}</div>
     <div class="rv-tools">${tools}</div></div>`;
 }
+// The Review screen is redrawn whenever a scan finishes reading. Redraw it without moving the owner: nothing happens if
+// nothing changed; otherwise the card they were looking at stays where it was on screen, the panels they had opened stay
+// open, and anything typed but not yet saved is put back.
+function putKeepingPlace(h) {
+  const root = el();
+  if (root.dataset.tab === 'review' && V.reviewHtml === h) return;
+  const key = n => n.dataset.rv ? 'rv' + n.dataset.rv : n.dataset.fc ? 'fc' + n.dataset.fc : '';
+  const cards = [...root.querySelectorAll('.rv')].filter(key);
+  const anchor = root.dataset.tab === 'review' ? cards.find(n => n.getBoundingClientRect().bottom > 80) : null;
+  const at = anchor ? [key(anchor), anchor.getBoundingClientRect().top] : null;
+  const opened = new Set(), typed = {};
+  for (const n of cards) {
+    n.querySelectorAll('details').forEach((d, j) => { if (d.open !== d.hasAttribute('data-open0')) opened.add(`${key(n)}|${j}|${d.open}`); });
+    n.querySelectorAll('input,textarea,select').forEach((f, j) => { if (f.value !== f.defaultValue) typed[`${key(n)}|${j}`] = f.value; });
+  }
+  root.innerHTML = h; root.dataset.tab = 'review'; V.reviewHtml = h;
+  for (const n of root.querySelectorAll('.rv')) {
+    const k = key(n); if (!k) continue;
+    n.querySelectorAll('details').forEach((d, j) => { if (d.open) d.setAttribute('data-open0', ''); if (opened.has(`${k}|${j}|true`)) d.open = true; if (opened.has(`${k}|${j}|false`)) d.open = false; });
+    n.querySelectorAll('input,textarea,select').forEach((f, j) => { if (`${k}|${j}` in typed) f.value = typed[`${k}|${j}`]; });
+  }
+  if (at) {
+    const again = [...root.querySelectorAll('.rv')].find(n => key(n) === at[0]);
+    if (again) { const d = again.getBoundingClientRect().top - at[1]; if (Math.abs(d) > 1) { let sc = again.parentElement; while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement; (sc && sc !== document.body ? sc : window).scrollBy(0, d); } }
+  }
+}
 function renderReview() {
   const open = V.batches.filter(b => !b.undone_at).flatMap(b => b.items.filter(i => i.state === 'review').map(i => [i, b]));
   const unknown = state.cards.filter(c => c.finish_state === 'unknown' && live(c));
@@ -801,7 +827,7 @@ function renderReview() {
   h += `<div class="sec">Finish to confirm<span>${unknown.length}</span></div>` + (unknown.length ? `<p class="note">The app picks the finish itself when the back and the front agree. These are the ones it was not sure about. They count toward Any finish, and as True base only once you confirm what they are.</p>${accLine()}${unknown.map(c => `<div class="rv" data-fc="${c.id}"><div class="rv-top"><div class="rv-img fcimg">${tile(c, {flag: 'finish?'})}</div><div style="flex:1;min-width:0">${finBlock('c' + c.id, '') || '<span class="sub">' + (imgSrc(c.front_image_path) ? 'Working out the likeliest finishes…' : 'No photo, so nothing to go on. Open the card to choose.') + '</span>'}${backPic(c)}<details class="rv-more"><summary>All possible finishes for this set</summary>${finishPicker(setKey(c), c.serial_num, '', '')}</details><div class="rv-acts"><button class="btn small" data-id="${c.id}">Open card</button></div></div></div></div>`).join('')}` : '<p class="note">None.</p>');
   h += `<div class="sec">Records to check<span>${flags.length}</span></div>` + (flags.map(r => `<div class="rv"><div class="rv-why">${esc(r.why)}</div><span class="sub">${esc(setName(setKey(r.c)))} · ${esc(r.c.gemini_ref || 'id ' + r.c.id)} · ${esc(r.c.page_or_slot || 'no slot')}</span>
     <p class="note">Nothing has been changed. This card fills no checklist slot until you look at it and correct the number or the player.</p><div class="rv-acts"><button class="btn" data-id="${r.c.id}">Open card</button></div></div>`).join('') || '<p class="note">None.</p>');
-  el().innerHTML = h;
+  putKeepingPlace(h);
   askFinish([...open.filter(([i, b]) => i.crop && b.intent !== 'fill' && i.pick.year).map(([i]) => ({item_id: i.id, key: `${i.pick.year}|${String(i.pick.brand_set || '').toLowerCase()}`})),
     ...unknown.filter(c => imgSrc(c.front_image_path)).map(c => ({card_id: c.id, key: setKey(c)}))]).then(got => { if (got) draw(); });
 }
