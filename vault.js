@@ -104,13 +104,29 @@ const slotHas = (s, f) => f.mode === 'base' ? s.base : f.mode === 'finish' ? s.v
 setProgress = key => { const o = ownership(key); return o.hasList ? [o.any, o.total] : null; };
 
 /* ---------- finishes ---------- */
-const RUNS = {pink: 250, blue: 150, green: 99, purple: 75, gold: 50, white: 30, orange: 25, black: 10, red: 5};
-const PATS = ['Red/White/Blue Refractor', 'Football Leather', 'X-Fractor', 'Refractor', 'RayWave', 'Pulsar', 'Geometric', 'Wave', 'Lava', 'Prism', 'Foil', 'Flash'];
+const RUNS = {teal: 299, yellow: 275, pink: 250, aqua: 199, blue: 150, green: 99, purple: 75, gold: 50, white: 30, orange: 25, black: 10, red: 5};
+// Finishes whose print run does not follow the colour rule above (0 = not numbered).
+const ODD_RUNS = {'Blue Logofractor': 0, 'Topps Logofractor': 0, 'Topps Refractor': 0, 'Red/White/Blue Refractor': 0, 'Tie Dye Geometric': 2, 'FrozenFractor': 5,
+  'First Day Issue': 6, 'Superfractor': 1, 'Molten Mercury': 0};
+// Panini sets: every base parallel with its print run (0 = not numbered). Looked up 2026-12-31 from Checklist Insider and
+// ChecklistCenter, which agree except: Mosaic Tessellation is /15 or /25. Left out as unconfirmed: a plain "Green" Prizm,
+// Mosaic "Cookies" and "Red and White Stripe".
+const SET_RUNS = {
+  '2025|panini prizm football': {"Silver": 0, "Blue": 0, "Red": 0, "Pink": 0, "Press Proof": 0, "Snakeskin": 0, "Red White & Blue": 0, "Orange Ice": 0, "Green Ice": 0, "Green Wave": 0, "Pink Wave": 0, "Red Flash": 0, "Green Flash": 0, "Red Sparkle": 0, "White Sparkle": 0, "Black & Blue Checker": 0, "Black & Red Checker": 0, "Black & White Checker": 0, "Lazer": 0, "Neon Green Pulsar": 0, "Purple Pulsar": 0, "White Disco": 0, "No Huddle": 0, "Choice Tiger Stripe": 0, "Choice Blue Yellow & Green": 0, "Pandora": 400, "Orange": 249, "Blue Wave": 230, "Purple Ice": 225, "Hyper": 200, "Pigskin": 180, "Red Wave": 149, "Purple": 125, "Blue Ice": 99, "Purple Wave": 99, "Blue Sparkle": 96, "Green Scope": 75, "Orange Wave": 65, "Kangaroo": 61, "Super Bowl LX": 60, "Purple Power": 49, "Red Shimmer": 49, "Red & Yellow": 44, "Blue Shimmer": 35, "White": 35, "Navy Camo": 25, "Gold Sparkle": 24, "Panini Logo": 20, "Lotus Flower": 18, "Forest Camo": 15, "Purple Shimmer": 15, "Gold": 10, "Gold Shimmer": 10, "Gold Wave": 10, "Green Sparkle": 8, "Plum Blossom": 8, "Gold Vinyl": 5, "Green Shimmer": 5, "White Knight": 3, "Black Finite": 1, "Black Shimmer": 1, "Black Stars": 1, "No Huddle Blue": 125, "No Huddle Red": 99, "No Huddle Purple": 75, "No Huddle Pink": 25, "No Huddle Neon Green": 10, "Choice Red": 20, "Choice Cherry Blossom": 15, "Choice Blue": 14, "Choice Gold": 10, "Choice Nebula": 1},
+  '2025|panini mosaic football': {"Mosaic": 0, "Silver": 0, "Green Mosaic": 0, "Red Mosaic": 0, "Genesis Mosaic": 0, "Honeycomb": 0, "Blue Scope": 0, "Purple Scope": 0, "Red Scope": 0, "Red Sparkle": 0, "White Sparkle": 0, "Camo Pink Mosaic": 0, "Camo Red Mosaic": 0, "Reactive Blue Mosaic": 0, "Reactive Purple Mosaic": 0, "Reactive Yellow Mosaic": 0, "No Huddle Silver Mosaic": 0, "Choice Peacock Mosaic": 0, "Choice Red & Green Mosaic": 0, "Orange": 199, "Silver Knight": 149, "Blue": 99, "Blue Sparkle": 96, "Purple": 49, "Red Wave": 27, "Orange Fluorescent": 25, "White": 25, "Gold Sparkle": 24, "Blue Fluorescent": 15, "Tessellation": 15, "Green Spectris": 13, "Pink Spectris": 13, "Gold": 10, "Gold Wave": 10, "Green Fluorescent": 10, "Pink Fluorescent": 10, "Green Sparkle": 8, "Gold Glitter": 5, "Black": 1, "No Huddle Blue": 99, "No Huddle Purple": 50, "No Huddle Pink": 20, "No Huddle Gold": 10, "No Huddle Black": 1, "Choice Fusion Red & Yellow": 89, "Choice Cherry Blossom": 20, "Choice Black Gold": 8, "Choice Nebula": 1},
+};
+const runOf = (l, key) => SET_RUNS[key] ? (SET_RUNS[key][l] || 0) : l in ODD_RUNS ? ODD_RUNS[l] : (RUNS[l.split(' ')[0].toLowerCase()] || 0);
+const PATS = ['Red/White/Blue Refractor', 'Prism Refractor', 'Topps Refractor', 'Neon Pulse', 'Neon Burst', 'Logofractor', 'FrozenFractor', 'Superfractor', 'Molten Mercury', 'First Day Issue', 'Football Leather', 'X-Fractor', 'Refractor', 'RayWave', 'Pulsar', 'Geometric', 'Wave', 'Lava', 'Prism', 'Foil', 'Flash'];
 const title = s => s.replace(/\b[a-z]/g, m => m.toUpperCase()).replace('X-fractor', 'X-Fractor').replace('Raywave', 'RayWave');
-// Finishes known to exist that the loaded odds table does not list. A partial list: "Other…" is always offered.
-const MORE_FINISHES = {'2025|topps chrome football': ['Green Lava', 'Green Wave']};
+// Finishes that exist but are not on the retail odds sheet loaded above (hobby, jumbo, Breaker's Delight, Fanatics).
+// Looked up 2026-12-31 from Checklist Insider, ChecklistCenter, Cardsmiths and the Topps odds sheet. "Other…" is always offered.
+// Not settled by the sources: 2025 Neon Pulse may be numbered /400; 2026 Molten Mercury is /6 or /11.
+const MORE_FINISHES = {
+  '2025|topps chrome football': ["Prism Refractor", "Neon Pulse", "Geometric", "Topps Refractor", "Teal Refractor", "Aqua Refractor", "White Refractor", "Orange Refractor", "Black Refractor", "Red Refractor", "Pink Wave", "Aqua Wave", "Blue Wave", "Green Wave", "Purple Wave", "Gold Wave", "Orange Wave", "Black Wave", "Red Wave", "Teal Wave", "Yellow Wave", "Green Lava", "Purple Lava", "Gold Lava", "Orange Lava", "Black Lava", "Red Lava", "Green Football Leather", "Purple Football Leather", "Gold Football Leather", "Orange Football Leather", "Black Football Leather", "Red Football Leather", "Blue Geometric", "Green Geometric", "Purple Geometric", "Gold Geometric", "Orange Geometric", "Black Geometric", "Red Geometric", "Tie Dye Geometric", "FrozenFractor", "First Day Issue", "Superfractor"],
+  '2026|topps chrome football': ["Prism Refractor", "Neon Burst", "Neon Pulse", "Wave", "Geometric", "Topps Logofractor", "Blue Logofractor", "Yellow Refractor", "Aqua Refractor", "White Refractor", "Orange Refractor", "Black Refractor", "Red Refractor", "Aqua Lava", "Blue Lava", "Green Lava", "Purple Lava", "Gold Lava", "White Lava", "Orange Lava", "Black Lava", "Red Lava", "Blue Wave", "Green Wave", "Purple Wave", "Gold Wave", "White Wave", "Orange Wave", "Black Wave", "Red Wave", "White RayWave", "Orange RayWave", "Black RayWave", "Red RayWave", "Green Pulsar", "Purple Pulsar", "Gold Pulsar", "White Pulsar", "Orange Pulsar", "Purple Geometric", "Gold Geometric", "White Geometric", "Orange Geometric", "Black Geometric", "Red Geometric", "Tie Dye Geometric", "Molten Mercury", "FrozenFractor", "Superfractor"],
+};
 function finishChoices(key) {   // from the Topps odds sheet where there is one, plus whatever is already in the collection
-  const out = new Set(['Base', ...(MORE_FINISHES[key] || [])]);
+  const out = new Set(['Base', ...(MORE_FINISHES[key] || []), ...Object.keys(SET_RUNS[key] || {})]);
   const set = ODDS[key];
   if (set) for (const k of [...Object.keys(set.vet || {}), ...Object.keys(set.rookie || {})]) out.add(title(k));
   for (const c of state.cards) if (setKey(c) === key && c.finish_state !== 'unknown' && !isVar(c)) out.add(finishOf(c));
@@ -130,7 +146,7 @@ function finChoices(key) {
   const chrome = /topps chrome/.test(key);
   return finishChoices(key).filter(l => l !== 'Finish not confirmed').map(l => { const f = finishFields(l);
     const own = state.cards.find(c => setKey(c) === key && c.print_run && c.finish_state !== 'unknown' && finishOf(c) === l);
-    return {label: l, color: f.color, pattern: f.pattern, run: own ? Number(own.print_run) : chrome && f.pattern !== 'Base' ? (RUNS[l.split(' ')[0].toLowerCase()] || 0) : 0}; });
+    return {label: l, color: f.color, pattern: f.pattern, run: own ? Number(own.print_run) : (chrome || SET_RUNS[key]) && f.pattern !== 'Base' ? runOf(l, key) : 0}; });
 }
 async function askFinish(targets) {   // targets: [{item_id, key} | {card_id, key}]
   const fresh = targets.filter(t => !V.finAsked.has(t.item_id ? 'i' + t.item_id : 'c' + t.card_id)).slice(0, 40);
@@ -216,11 +232,15 @@ function accLine() {
 function finishPicker(key, serial, stamp, current) {
   const run = Number((String(serial || '').match(/\/\s*(\d+)/) || [])[1]) || 0;
   let list = finishChoices(key);
-  if (run) list = list.filter(l => RUNS[l.split(' ')[0].toLowerCase()] === run).concat(list.filter(l => RUNS[l.split(' ')[0].toLowerCase()] !== run && l !== 'Base'));
-  const hint = [run ? `Serial /${run} narrows it to the first ${list.filter(l => RUNS[l.split(' ')[0].toLowerCase()] === run).length || 0} choices; colour and serial alone do not decide the pattern.` : '',
+  if (run) list = list.filter(l => runOf(l, key) === run).concat(list.filter(l => runOf(l, key) !== run && l !== 'Base'));
+  const hint = [run ? `Serial /${run} narrows it to the first ${list.filter(l => runOf(l, key) === run).length || 0} choices; colour and serial alone do not decide the pattern.` : '',
     stamp ? `The back reads ${stamp}.` : ''].filter(Boolean).join(' ');
-  return `<div class="chips" style="flex-wrap:wrap;overflow:visible">${list.map(l => `<button type="button" class="chipb" data-finish="${esc(l)}" aria-pressed="${l === current}">${esc(l)}</button>`).join('')}
-    <button type="button" class="chipb" data-finish="__other">Other…</button></div>${hint ? `<p class="note">${esc(hint)}</p>` : ''}`;
+  const chip = l => `<button type="button" class="chipb" data-finish="${esc(l)}" aria-pressed="${l === current}">${esc(l)}</button>`;
+  // With no serial read, the everyday finishes come first and the numbered ones fold away: a numbered card shows its stamp.
+  const rare = run ? [] : list.filter(l => runOf(l, key) > 0 && l !== current), main = list.filter(l => !rare.includes(l));
+  return `<div class="chips" style="flex-wrap:wrap;overflow:visible">${main.map(chip).join('')}
+    <button type="button" class="chipb" data-finish="__other">Other…</button></div>
+    ${rare.length ? `<details class="look"><summary>Numbered finishes (${rare.length}): only if the card has a serial stamp like 23/99</summary><div class="chips" style="flex-wrap:wrap;overflow:visible">${rare.map(chip).join('')}</div></details>` : ''}${hint ? `<p class="note">${esc(hint)}</p>` : ''}`;
 }
 
 /* ---------- tiles ---------- */
@@ -409,7 +429,7 @@ async function enqueue(blob, extra = {}) {   // durable on the phone first; the 
   if (!back) { b.n++; }
   const page = b.intent === 'fill' ? b.page : s.mode === 'page' ? `${b.tag}-P${b.n}` : b.tag;
   const rec = {cid: 'c' + uid(), batch: b, blob, kind: extra.kind || s.mode, side: back ? 'back' : 'front', pair: back ? b.lastFront : '', page: back ? b.lastPage : page,
-    trim: extra.trim ?? 0.02, state: 'local', tries: 0, at: Date.now()};
+    trim: extra.trim ?? 0.02, src: extra.src || '', state: 'local', tries: 0, at: Date.now()};
   if (!back) { b.lastFront = rec.cid; b.lastPage = page; }
   if (paired) b.expect = back ? 'front' : 'back';
   LSS('batch', JSON.stringify(b));
@@ -430,7 +450,7 @@ async function pump() {
         rec.state = 'sending'; rec.retry = false; draw();
         const b = rec.batch;
         await api('/api/scan/batches', sendJSON('POST', {client_id: b.client_id, intent: b.intent, year: b.year, brand_set: b.brand_set, binder: b.binder, page: b.intent === 'fill' ? b.page : ''}));
-        const q = new URLSearchParams({batch: b.client_id, cid: rec.cid, kind: rec.kind, side: rec.side, page: rec.page, pair: rec.pair || '', trim: rec.trim});
+        const q = new URLSearchParams({batch: b.client_id, cid: rec.cid, kind: rec.kind, side: rec.side, page: rec.page, pair: rec.pair || '', trim: rec.trim, src: rec.src || ''});
         const r = await fetch('/api/scan/captures?' + q, {method: 'POST', headers: {'Content-Type': 'image/jpeg'}, body: rec.blob});
         if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
         const out = await r.json();
@@ -462,6 +482,22 @@ function reviewCount() {
 function updateBadge() { const t = $('.tab[data-tab=review]'); if (!t) return; t.querySelector('em')?.remove(); const n = RO ? 0 : reviewCount(); if (n) t.insertAdjacentHTML('beforeend', `<em>${n}</em>`); }
 
 /* ---------- Scan ---------- */
+// The flatbed on this computer's printer: one press scans the glass and queues the picture like a photo.
+const FB = {info: null, asked: false, busy: false, t0: 0, dpi: LS('fbdpi', '300') === '600' ? 600 : 300};
+async function flatbedInfo() { if (FB.asked || RO) return; FB.asked = true; try { FB.info = await api('/api/scan/flatbed'); } catch { FB.info = null; } if (FB.info?.available) draw(); }
+async function flatbedScan() {
+  if (FB.busy) return;
+  if (V.scan.intent === 'fill' && !V.scan.fillPage) return toast('Pick a page first', true);
+  FB.busy = true; FB.t0 = Date.now(); draw();
+  try {
+    const r = await fetch('/api/scan/flatbed?dpi=' + FB.dpi, {method: 'POST'});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+    const side = nextSide();
+    await enqueue(await r.blob(), {src: 'flatbed', side});
+    toast(pairedMode() ? (side === 'back' ? 'Back scanned. Put the next page on the glass.' : 'Front scanned. Now flip the page over and scan again.') : 'Scanned');
+  } catch (e) { toast(e.message || 'Scan failed', true); }
+  finally { FB.busy = false; draw(); }
+}
 function pagesToFill() {
   const pages = {};
   for (const c of state.cards) { const s = slotOf(c); if (!s || !live(c)) continue; const p = (pages[s.page] ||= {page: s.page, binder: c.binder_location, cards: {}, need: 0}); p.cards[s.slot] = c; if (!imgSrc(c.front_image_path)) p.need++; }
@@ -485,6 +521,10 @@ function renderScan() {
     ${fp ? `<div class="igrid">${[...Array(9)].map((_, i) => { const c = fp.cards[i + 1]; return `<div class="ig ${c ? (imgSrc(c.front_image_path) ? 'saved' : 'review') : 'empty'}"><u>${i + 1}</u>${c && imgSrc(c.front_image_path) ? `<img src="${esc(imgSrc(c.front_image_path))}" alt="">` : ''}<span>${c ? esc(c.player) : 'nothing logged'}</span></div>`; }).join('')}</div>
     <p class="note">The photo is attached to the cards already logged in these slots. No new copies are added. The label ${esc(fp.page)} records where Gemini saw them, so a card that has moved is flagged for you.</p>` : ''}`;
   const lastCap = (() => { const b = curBatch(), sb = (V.batches || []).find(x => x.client_id === b.client_id); return sb && sb.captures.length ? sb.captures[sb.captures.length - 1] : null; })();
+  flatbedInfo();
+  if (FB.info?.available) h += `<button class="bigbtn" data-flatbed ${FB.busy ? 'disabled' : ''} style="width:100%;margin-bottom:8px">${FB.busy ? (FB.dpi === 600 ? 'Scanning in fine detail… about a minute and a half' : 'Scanning… about 30 seconds') : pairedMode() ? 'Scan the ' + (nextSide() === 'back' ? 'BACK' : 'FRONT') + ' on the printer' : 'Scan on the printer'}</button>
+    <p class="note" style="margin:0 0 10px">${esc(FB.info.name)}. ${s.mode === 'page' || s.intent === 'fill' ? 'Lay the whole binder page face down on the glass, cards and all, and close the lid. Scan it, flip the page over, scan again.' : 'Lay the cards face down on the glass with a gap between them and a dark sheet of paper on top.'} The whole glass is scanned, so take anything else off it.</p>
+    <div class="seg" style="margin-bottom:10px"><button data-fbdpi="300" aria-pressed="${FB.dpi === 300}">Standard (300 dpi, faster)</button><button data-fbdpi="600" aria-pressed="${FB.dpi === 600}">Fine detail (600 dpi)</button></div>`;
   h += `<label class="bigbtn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Take photo<input type="file" id="scShot" accept="image/*" capture="environment" hidden></label>
     <p class="note" style="margin:6px 0 0">Uses your phone's own camera at full quality, which reads the small card numbers best. Fill the frame with the page.</p>
     <div class="rowbtns" style="margin-top:0"><label class="btn" style="color:var(--text);display:inline-flex;align-items:center">From gallery<input type="file" id="scFiles" accept="image/*" multiple hidden></label>
@@ -796,6 +836,8 @@ async function onClick(e) {
       LSS('batch', JSON.stringify(b)); await refreshBatches(); toast('Photo removed. Next: ' + nextLabel()); } catch (e) { fail(e); }
     return;
   }
+  if (d.flatbed !== undefined) return flatbedScan();
+  if (d.fbdpi) { FB.dpi = d.fbdpi === '600' ? 600 : 300; LSS('fbdpi', String(FB.dpi)); return renderScan(); }
   if (d.cam !== undefined) return openCam('front');
   if (d.back !== undefined) return openCam('back');
   if (d.newbatch !== undefined) { curBatch(true); toast('New batch started'); return renderScan(); }
