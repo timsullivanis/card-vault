@@ -211,6 +211,19 @@ function sampleOf(label, key) {
   const src = imgSrc(c.front_image_path), other = setKey(c) !== key;
   return `<span class="fsamp" title="Your ${esc(c.player)} ${esc(c.card_number)}${other ? ' from ' + esc(setName(setKey(c))) : ''}. Tap to enlarge."><img src="${src}" alt="" loading="lazy" data-zoom><img class="near" src="${src}" alt="" loading="lazy" data-zoom>${other ? `<small>from ${esc(String(c.year))}</small>` : ''}</span>`;
 }
+// Where HobbyMonitor's 2026 Topps Chrome Football guide shows a real photo of each family (sections read 2027-01-01).
+// The same families exist in 2025 Chrome, so that set points here too and says it is the 2026 guide.
+const HM = 'https://www.hobbymonitor.com/insights/2026-topps-chrome-football-parallels-and-variations-how-to-spot-every-one-with-odds-and-checklists#';
+const HM_AT = [['lava', 'lava-refractors-every-format'], ['frozen', 'frozenfractor-and-superfractor'], ['superfractor', 'frozenfractor-and-superfractor'],
+  ['geometric', 'breaker-delight-exclusives-geometric'], ['pulsar', 'hanger-exclusives-pulsar'], ['logofractor', 'fanatics-exclusives-logofractor'],
+  ['x-fractor', 'mega-and-value-exclusives'], ['raywave', 'mega-and-value-exclusives'], ['football leather', 'mega-and-value-exclusives'], ['red/white/blue', 'mega-and-value-exclusives'],
+  ['prism', 'hobby-and-jumbo-exclusives'], ['neon', 'hobby-and-jumbo-exclusives'], ['wave', 'hobby-and-jumbo-exclusives'], ['molten', 'hobby-and-jumbo-exclusives'],
+  ['refractor', 'refractors-every-format'], ['base', 'the-base-parallels']];
+function guidePic(label, key) {
+  if (!/topps chrome football/.test(key)) return '';
+  const at = HM_AT.find(([w]) => label.toLowerCase().includes(w)); if (!at) return '';
+  return `<a class="fweb" href="${HM}${at[1]}" target="_blank" rel="noopener">photo in the ${key.startsWith('2026') ? '' : '2026 '}guide</a>${label === 'Base' ? '' : ' · '}`;
+}
 const webPics = (label, key) => label === 'Base' ? '' : `<a class="fweb" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${setName(key)} ${label}`)}" target="_blank" rel="noopener">more pictures</a>`;
 function finBlock(tid, current) {
   const f = V.fin[tid]; if (!f || !f.ranked.length) return '';
@@ -314,7 +327,7 @@ function finishPicker(key, serial, stamp, current) {
   const hint = [run ? `Serial /${run} narrows it to the first ${list.filter(l => runOf(l, key) === run).length || 0} choices; colour and serial alone do not decide the pattern.` : '',
     stamp ? `The back reads ${stamp}.` : ''].filter(Boolean).join(' ');
   const chip = l => `<button type="button" class="chipb" data-finish="${esc(l)}" title="${esc(describeFinish(l, key))}" aria-pressed="${l === current}">${esc(l)}</button>`;
-  const guide = ls => `<details class="look"><summary>What each of these looks like (${ls.length})</summary><dl class="fdesc">${ls.map(l => `<dt>${esc(l)}</dt><dd>${sampleOf(l, key)}${esc(describeFinish(l, key))} ${webPics(l, key)}</dd>`).join('')}</dl><p class="sub">Pictures are your own cards that you confirmed. The words are the usual traits of each kind of finish, not checked card by card against this set. The serial number and the word on the back are the firm tests.${GUIDES[key] ? ` <a href="${GUIDES[key][1]}" target="_blank" rel="noopener">${esc(GUIDES[key][0])}</a>` : ''}</p></details>`;
+  const guide = ls => `<details class="look"><summary>What each of these looks like (${ls.length})</summary><dl class="fdesc">${ls.map(l => `<dt>${esc(l)}</dt><dd>${sampleOf(l, key)}${esc(describeFinish(l, key))} ${guidePic(l, key)}${webPics(l, key)}</dd>`).join('')}</dl><p class="sub">Pictures are your own cards that you confirmed. The words are the usual traits of each kind of finish, not checked card by card against this set. The serial number and the word on the back are the firm tests.${GUIDES[key] ? ` <a href="${GUIDES[key][1]}" target="_blank" rel="noopener">${esc(GUIDES[key][0])}</a>` : ''}</p></details>`;
   // With no serial read, the everyday finishes come first and the numbered ones fold away: a numbered card shows its stamp.
   const rare = run ? [] : list.filter(l => runOf(l, key) !== 0 && l !== current), main = list.filter(l => !rare.includes(l));
   return `<div class="chips" style="flex-wrap:wrap;overflow:visible">${main.map(chip).join('')}
