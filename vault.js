@@ -112,6 +112,10 @@ const ODD_RUNS = {'Blue Logofractor': 0, 'Topps Logofractor': 0, 'Topps Refracto
 // ChecklistCenter, which agree except: Mosaic Tessellation is /15 or /25. Left out as unconfirmed: a plain "Green" Prizm,
 // Mosaic "Cookies" and "Red and White Stripe".
 const SET_RUNS = {
+  // 2026 Topps Football (flagship paper): read 2027-01-01 from the Topps odds sheet plus Checklist Insider, Checklist Center
+  // and Cardsmiths. Unsettled: Pink Holo Foil may be numbered /1200; the Walmart "& Blue" set has no published print runs.
+  // Left out (on the sheet with no odds): Yellow/Purple/Blue Rainbow and Holo Foil, Green Diamante.
+  '2026|topps football': {"Rainbow Foil": 0, "Holo Foil": 0, "Aqua Holo Foil": 0, "Pink Holo Foil": 0, "Aqua Rainbow Foil": 0, "Sandglitter": 0, "Diamante Foil": 0, "Pink Diamante Foil": 0, "Football": 0, "Topps Foilboard": 0, "Silver Crackle": 0, "White & Blue": 0, "Purple & Blue": 0, "Blue & Yellow": 0, "Green & Blue": 0, "Gold & Blue": 0, "Orange & Blue": 0, "Black & Blue": 0, "Union Jack Rainbow Foil": 0, "Union Jack Blue Rainbow Foil": 0, "Gold": 2026, "Independence Day": 76, "Black": 70, "Canvas": 50, "Camo": 25, "Green Holo Foil": 99, "Gold Holo Foil": 50, "Orange Holo Foil": 25, "Black Holo Foil": 10, "Red Holo Foil": 5, "Rose Gold Holo Foil": 1, "Green Rainbow Foil": 99, "Gold Rainbow Foil": 50, "Orange Rainbow Foil": 25, "Black Rainbow Foil": 10, "Red Rainbow Foil": 5, "FoilFractor": 1, "Gold Sandglitter": 50, "Orange Sandglitter": 25, "Black Sandglitter": 10, "Red Sandglitter": 5, "Gold Diamante Foil": 50, "Orange Diamante Foil": 25, "Black Diamante Foil": 10, "Red Diamante Foil": 5, "Green Football": 99, "Gold Football": 50, "Orange Football": 25, "Black Football": 10, "Red Football": 5, "Rose Gold Football": 1, "Big Ben": 59, "Tudor Rose": 5, "Crown Jewels": 1, "Printing Plate": 1},
   // 2025 Panini Select and Donruss Optic: read 2027-01-01 from Checklist Insider, cross-checked on Checklist Center (Select)
   // and Grading on the Curve (Optic). -1 = numbered, but the print run depends on the Select tier (see SELECT_TIER_RUNS).
   // Unsettled: Select Club Level Light Blue /99 (one source only); Optic Rated Rookie Neon Green /199 or /169.
@@ -133,8 +137,8 @@ const title = s => s.replace(/\b[a-z]/g, m => m.toUpperCase()).replace('X-fracto
 // Looked up 2026-12-31 from Checklist Insider, ChecklistCenter, Cardsmiths and the Topps odds sheet. "Other…" is always offered.
 // Not settled by the sources: 2025 Neon Pulse may be numbered /400; 2026 Molten Mercury is /6 or /11.
 const MORE_FINISHES = {
-  '2025|topps chrome football': ["Prism Refractor", "Neon Pulse", "Geometric", "Topps Refractor", "Teal Refractor", "Aqua Refractor", "White Refractor", "Orange Refractor", "Black Refractor", "Red Refractor", "Pink Wave", "Aqua Wave", "Blue Wave", "Green Wave", "Purple Wave", "Gold Wave", "Orange Wave", "Black Wave", "Red Wave", "Teal Wave", "Yellow Wave", "Green Lava", "Purple Lava", "Gold Lava", "Orange Lava", "Black Lava", "Red Lava", "Green Football Leather", "Purple Football Leather", "Gold Football Leather", "Orange Football Leather", "Black Football Leather", "Red Football Leather", "Blue Geometric", "Green Geometric", "Purple Geometric", "Gold Geometric", "Orange Geometric", "Black Geometric", "Red Geometric", "Tie Dye Geometric", "FrozenFractor", "First Day Issue", "Superfractor"],
-  '2026|topps chrome football': ["Prism Refractor", "Neon Burst", "Neon Pulse", "Wave", "Geometric", "Topps Logofractor", "Blue Logofractor", "Yellow Refractor", "Aqua Refractor", "White Refractor", "Orange Refractor", "Black Refractor", "Red Refractor", "Aqua Lava", "Blue Lava", "Green Lava", "Purple Lava", "Gold Lava", "White Lava", "Orange Lava", "Black Lava", "Red Lava", "Blue Wave", "Green Wave", "Purple Wave", "Gold Wave", "White Wave", "Orange Wave", "Black Wave", "Red Wave", "White RayWave", "Orange RayWave", "Black RayWave", "Red RayWave", "Green Pulsar", "Purple Pulsar", "Gold Pulsar", "White Pulsar", "Orange Pulsar", "Purple Geometric", "Gold Geometric", "White Geometric", "Orange Geometric", "Black Geometric", "Red Geometric", "Tie Dye Geometric", "Molten Mercury", "FrozenFractor", "Superfractor"],
+  '2025|topps chrome football': ["Prism Refractor", "Neon Pulse", "Geometric", "Topps Refractor", "Teal Refractor", "Aqua Refractor", "White Refractor", "Orange Refractor", "Black Refractor", "Red Refractor", "Pink Wave", "Aqua Wave", "Blue Wave", "Green Wave", "Purple Wave", "Gold Wave", "Orange Wave", "Black Wave", "Red Wave", "Teal Wave", "Yellow Wave", "Green Lava", "Purple Lava", "Gold Lava", "Orange Lava", "Black Lava", "Red Lava", "Green Football Leather", "Purple Football Leather", "Gold Football Leather", "Orange Football Leather", "Black Football Leather", "Red Football Leather", "Blue Geometric", "Green Geometric", "Purple Geometric", "Gold Geometric", "Orange Geometric", "Black Geometric", "Red Geometric", "Tie Dye Geometric", "FrozenFractor", "First Day Issue", "Superfractor", "Pink Refractor", "Blue Refractor", "Green Refractor", "Purple Refractor", "Gold Refractor", "Hot Pink X-Fractor", "Lime Green X-Fractor", "Pulsar", "RayWave", "Red/White/Blue Refractor", "Football Leather", "Blue Football Leather"],
+  '2026|topps chrome football': ["Prism Refractor", "Neon Burst", "Neon Pulse", "Wave", "Geometric", "Topps Logofractor", "Blue Logofractor", "Yellow Refractor", "Aqua Refractor", "White Refractor", "Orange Refractor", "Black Refractor", "Red Refractor", "Aqua Lava", "Blue Lava", "Green Lava", "Purple Lava", "Gold Lava", "White Lava", "Orange Lava", "Black Lava", "Red Lava", "Blue Wave", "Green Wave", "Purple Wave", "Gold Wave", "White Wave", "Orange Wave", "Black Wave", "Red Wave", "White RayWave", "Orange RayWave", "Black RayWave", "Red RayWave", "Green Pulsar", "Purple Pulsar", "Gold Pulsar", "White Pulsar", "Orange Pulsar", "Purple Geometric", "Gold Geometric", "White Geometric", "Orange Geometric", "Black Geometric", "Red Geometric", "Tie Dye Geometric", "Molten Mercury", "FrozenFractor", "Superfractor", "Pink Refractor", "Blue Refractor", "Green Refractor", "Purple Refractor", "Gold Refractor", "RayWave", "Blue RayWave", "Green RayWave", "Purple RayWave", "Gold RayWave", "Pulsar", "Blue X-Fractor", "Green X-Fractor", "Purple X-Fractor", "Gold X-Fractor", "White X-Fractor", "Orange X-Fractor", "Black X-Fractor", "Red X-Fractor", "Football Leather", "Blue Football Leather", "Green Football Leather", "Purple Football Leather", "Gold Football Leather", "White Football Leather", "Orange Football Leather", "Black Football Leather", "Red Football Leather", "Red/White/Blue Refractor"],
 };
 function finishChoices(key) {   // from the Topps odds sheet where there is one, plus whatever is already in the collection
   const out = new Set(['Base', ...(MORE_FINISHES[key] || []), ...Object.keys(SET_RUNS[key] || {})]);
@@ -207,37 +211,40 @@ const TELLS = {   // general Topps Chrome traits, not checked against this year'
   'Base': 'Plain mirror-silver chrome. Tilt it under a light: the shine stays silver, with no rainbow and no repeating pattern.',
   'Refractor': 'Tilt it under a light: a smooth rainbow sweeps across the whole card, with no repeating shapes in it.',
   'X-Fractor': 'A grid of small squares, like a checkerboard, across the whole card. Easiest to see in the background behind the player.',
-  'Prism': 'Angular shards, like cracked or shattered glass.',
-  'RayWave': 'Curved, rippling lines that fan out across the card.',
-  'Wave': 'Rows of even wavy lines running across the card.',
-  'Lava': 'Rounded blobs and swirls, like a lava lamp.',
-  'Pulsar': 'Rings of dots spreading out from a centre point.',
-  'Geometric': 'Repeating triangles or other hard-edged shapes.',
+  'Prism': 'A pattern of small triangles that breaks the light into a rainbow.',
+  'RayWave': 'Rippling bands of light across the background. Easy to mix up with Lava in a photo.',
+  'Wave': 'A tight rippled texture over the whole card, like the surface of water.',
+  'Lava': 'Glowing, wavy blobs of colour behind the player, like a lava lamp.',
+  'Pulsar': 'A dotted sparkle across the card, like a field of small lights.',
+  'Geometric': 'A mosaic of small triangles and diamonds.',
   'Shimmer': 'Fine glitter-like sparkle that twinkles as you tilt it, with no clear shapes.',
   'Speckle': 'Scattered small flecks or dots.',
   'Mini-Diamond': 'A tight pattern of tiny diamonds.',
   'Negative': 'The photo looks like a film negative, with light and dark swapped.',
-  'Football Leather': 'A pebbled texture like the surface of a football.',
+  'Football Leather': 'A pebbled border that looks like the grain of a football. Some listings call it Pigskin.',
   'Flash': 'Bright streaks or bursts of light in the background.',
   'Foil': 'A flat foil shine rather than a rainbow.',
-  'Superfractor': 'Gold all over with a spiral pattern, and numbered 1/1.',
+  'Superfractor': 'A gold swirl finish, numbered 1/1.',
 };
 // What a finish looks like, by the words in its name. Longest name first, so "Football Leather" wins over "Leather".
 // These are the usual traits of each kind of finish, written from the names and the makers' usual designs; they have
 // not been checked card by card against this year's sets.
 const LOOKS = [
-  ['red white & blue', 'Three colours together: red, white and blue.'], ['red/white/blue', 'Three colours together: red, white and blue.'],
+  ['red white & blue', 'Three colours together: red, white and blue.'], ['red/white/blue', 'A border split red and blue around the frame.'],
   ['white knight', 'The Panini logo is added to the frame of the design (per Checklist Insider).'],
   ['press proof', 'Said to have a matte finish rather than a shine (one thin source, so treat as a hint).'],
-  ['holo', 'The plain rainbow-shine version with no added colour: Optic\'s name for what Prizm calls Silver.'],
+  ['rainbow foil', 'A smooth sheen that shifts through the rainbow as you tilt the card.'], ['holo foil', 'Small jagged flakes of foil, like cracked ice, all over the photo.'],
+  ['sandglitter', 'Fine glitter over the whole card.'], ['diamante', 'A pattern of shattered-glass triangles.'], ['foilfractor', 'Gold foil across the whole card.'],
+  ['foilboard', 'The Topps logo repeated in the foil.'], ['crackle', 'A cracked, crazed surface.'], ['union jack', 'The British flag in the design.'],
+  ['tie-dye', 'Several colours swirled together, like tie-dye.'], ['zebra', 'Zebra stripes.'], ['tiger', 'Tiger stripes.'], ['dragon scale', 'Overlapping scales.'],
   ['football leather', TELLS['Football Leather']], ['pigskin', 'A pebbled texture like the surface of a football.'],
-  ['first day issue', 'Carries a "First Day Issue" stamp.'], ['molten mercury', 'Swirls like liquid metal.'],
+  ['first day issue', 'Carries a "First Day Issue" stamp.'], ['molten mercury', 'Splashes of shiny metallic colour, like spilled mercury.'],
   ['mini-diamond', TELLS['Mini-Diamond']], ['logofractor', 'Small maker logos repeated across the background.'], ['panini logo', 'Small Panini logos repeated across the background.'],
-  ['frozenfractor', 'A frosted, icy look.'], ['superfractor', TELLS.Superfractor], ['x-fractor', TELLS['X-Fractor']],
+  ['frozenfractor', 'A frosted, icy crackle across the background in blue and silver. Its serial counts down, written like -5/0.'], ['superfractor', TELLS.Superfractor], ['x-fractor', TELLS['X-Fractor']],
   ['prism', TELLS.Prism], ['refractor', TELLS.Refractor], ['raywave', TELLS.RayWave], ['wave', TELLS.Wave], ['lava', TELLS.Lava],
   ['pulsar', TELLS.Pulsar], ['geometric', TELLS.Geometric], ['shimmer', TELLS.Shimmer], ['speckle', TELLS.Speckle],
   ['negative', TELLS.Negative], ['flash', TELLS.Flash], ['foil', TELLS.Foil], ['tie dye', 'Several colours swirled together, like tie-dye.'],
-  ['neon', 'Very bright neon colouring.'], ['fluorescent', 'Very bright, glowing colour.'],
+  ['neon', 'Streaks of colour bursting out from behind the player.'], ['fluorescent', 'Very bright, glowing colour.'],
   ['checker', 'A checkerboard of the two colours named.'], ['snakeskin', 'A scaly texture like snakeskin.'], ['tiger stripe', 'Tiger stripes across the card.'],
   ['camo', 'Camouflage blotches.'], ['honeycomb', 'A pattern of six-sided cells, like honeycomb.'], ['sparkle', 'Packed with tiny glittering dots.'],
   ['glitter', 'Packed with tiny glittering dots.'], ['disco', 'Small round dots all over, like a disco ball.'], ['lazer', 'Thin straight lines of light crossing the card. Said to come only from blaster boxes.'],
@@ -252,6 +259,8 @@ const COLOUR_WORDS = ['red', 'blue', 'green', 'purple', 'gold', 'orange', 'pink'
 function describeFinish(label, key) {
   const shiny = /chrome|prizm|mosaic|select|optic|finest/.test(key || ''), low = label.toLowerCase(), parts = [];
   if (label === 'Base') return shiny ? TELLS.Base : 'The plain version: no added colour, no pattern, no serial number.';
+  if (low === 'holo') return 'The plain rainbow-shine version with no added colour: Optic\'s name for what Prizm calls Silver. Not numbered.';
+  if (low === 'football' || / football$/.test(low) && !low.includes('leather')) return `${low === 'football' ? '' : label.split(' ').slice(0, -1).join(' ') + ' colouring. '}A football pattern; sources say no more than that. From Value Blaster boxes. ${runOf(label, key) ? 'Numbered: stamped with a serial out of ' + runOf(label, key) + '.' : 'Not numbered.'}`;
   if (low === 'silver') return (/prizm/.test(key || '') ? 'The rainbow-shine version with no added colour. The back says PRIZM.' : 'Smooth rainbow shine with no added colour and no tile pattern.') + ' Not numbered.';
   const cols = COLOUR_WORDS.filter(c => new RegExp('\\b' + c + '\\b').test(low));
   if (cols.length && !/red.white.*blue/.test(low)) parts.push(`${cols.map(c => c[0].toUpperCase() + c.slice(1)).join(' and ')} colouring${cols.length === 1 ? ', most visible in the border' : ''}.`);
