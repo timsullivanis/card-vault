@@ -112,6 +112,9 @@ const ODD_RUNS = {'Blue Logofractor': 0, 'Topps Logofractor': 0, 'Topps Refracto
 // ChecklistCenter, which agree except: Mosaic Tessellation is /15 or /25. Left out as unconfirmed: a plain "Green" Prizm,
 // Mosaic "Cookies" and "Red and White Stripe".
 const SET_RUNS = {
+  // 2025 Panini Rookies & Stars base parallels, read 2027-01-01 from Checklist Insider, Checklist Center and Cardsmiths
+  // (all three agree). Retail-only parallels may be missing: TCDb lists a "Rookie Exclusive Purple" the others do not.
+  '2025|panini rookies & stars football': {"Green": 0, "Preferred": 0, "Red": 0, "Purple": 999, "Orange": 249, "True Blue": 149, "Preferred Red": 100, "Red and Blue": 49, "Preferred Gold": 25, "Ice FOTL": 22, "Gold": 10, "Black and Blue": 5, "Platinum": 1, "Preferred Black": 1},
   '2025|panini prizm football': {"Silver": 0, "Blue": 0, "Red": 0, "Pink": 0, "Press Proof": 0, "Snakeskin": 0, "Red White & Blue": 0, "Orange Ice": 0, "Green Ice": 0, "Green Wave": 0, "Pink Wave": 0, "Red Flash": 0, "Green Flash": 0, "Red Sparkle": 0, "White Sparkle": 0, "Black & Blue Checker": 0, "Black & Red Checker": 0, "Black & White Checker": 0, "Lazer": 0, "Neon Green Pulsar": 0, "Purple Pulsar": 0, "White Disco": 0, "No Huddle": 0, "Choice Tiger Stripe": 0, "Choice Blue Yellow & Green": 0, "Pandora": 400, "Orange": 249, "Blue Wave": 230, "Purple Ice": 225, "Hyper": 200, "Pigskin": 180, "Red Wave": 149, "Purple": 125, "Blue Ice": 99, "Purple Wave": 99, "Blue Sparkle": 96, "Green Scope": 75, "Orange Wave": 65, "Kangaroo": 61, "Super Bowl LX": 60, "Purple Power": 49, "Red Shimmer": 49, "Red & Yellow": 44, "Blue Shimmer": 35, "White": 35, "Navy Camo": 25, "Gold Sparkle": 24, "Panini Logo": 20, "Lotus Flower": 18, "Forest Camo": 15, "Purple Shimmer": 15, "Gold": 10, "Gold Shimmer": 10, "Gold Wave": 10, "Green Sparkle": 8, "Plum Blossom": 8, "Gold Vinyl": 5, "Green Shimmer": 5, "White Knight": 3, "Black Finite": 1, "Black Shimmer": 1, "Black Stars": 1, "No Huddle Blue": 125, "No Huddle Red": 99, "No Huddle Purple": 75, "No Huddle Pink": 25, "No Huddle Neon Green": 10, "Choice Red": 20, "Choice Cherry Blossom": 15, "Choice Blue": 14, "Choice Gold": 10, "Choice Nebula": 1},
   '2025|panini mosaic football': {"Mosaic": 0, "Silver": 0, "Green Mosaic": 0, "Red Mosaic": 0, "Genesis Mosaic": 0, "Honeycomb": 0, "Blue Scope": 0, "Purple Scope": 0, "Red Scope": 0, "Red Sparkle": 0, "White Sparkle": 0, "Camo Pink Mosaic": 0, "Camo Red Mosaic": 0, "Reactive Blue Mosaic": 0, "Reactive Purple Mosaic": 0, "Reactive Yellow Mosaic": 0, "No Huddle Silver Mosaic": 0, "Choice Peacock Mosaic": 0, "Choice Red & Green Mosaic": 0, "Orange": 199, "Silver Knight": 149, "Blue": 99, "Blue Sparkle": 96, "Purple": 49, "Red Wave": 27, "Orange Fluorescent": 25, "White": 25, "Gold Sparkle": 24, "Blue Fluorescent": 15, "Tessellation": 15, "Green Spectris": 13, "Pink Spectris": 13, "Gold": 10, "Gold Wave": 10, "Green Fluorescent": 10, "Pink Fluorescent": 10, "Green Sparkle": 8, "Gold Glitter": 5, "Black": 1, "No Huddle Blue": 99, "No Huddle Purple": 50, "No Huddle Pink": 20, "No Huddle Gold": 10, "No Huddle Black": 1, "Choice Fusion Red & Yellow": 89, "Choice Cherry Blossom": 20, "Choice Black Gold": 8, "Choice Nebula": 1},
 };
@@ -152,7 +155,7 @@ async function askFinish(targets) {   // targets: [{item_id, key} | {card_id, ke
   const fresh = targets.filter(t => !V.finAsked.has(t.item_id ? 'i' + t.item_id : 'c' + t.card_id)).slice(0, 40);
   if (!fresh.length || RO) return false;
   const sets = {}; for (const t of fresh) { V.finAsked.add(t.item_id ? 'i' + t.item_id : 'c' + t.card_id); sets[t.key] ||= finChoices(t.key); }
-  try { const r = await api('/api/finish/suggest', sendJSON('POST', {sets, targets: fresh})); Object.assign(V.fin, r.results); V.finAcc = r.accuracy || {}; await askQuote(Object.keys(r.results)); return true; } catch { return false; }
+  try { const r = await api('/api/finish/suggest', sendJSON('POST', {sets, targets: fresh})); Object.assign(V.fin, r.results); for (const t of fresh) { const id = t.item_id ? 'i' + t.item_id : 'c' + t.card_id; if (V.fin[id]) V.fin[id].key = t.key; } V.finAcc = r.accuracy || {}; await askQuote(Object.keys(r.results)); return true; } catch { return false; }
 }
 /* ---------- likely price: raw, PSA 8, 9, 10 ---------- */
 V.prices = null; V.quote = {};
@@ -188,10 +191,11 @@ function finBlock(tid, current) {
   const mine = f.guess ? `<button type="button" class="finopt" data-finish="${esc(f.guess)}" aria-pressed="${f.guess === current}"><b>${esc(f.guess)} <span class="muted" style="font-weight:400">· the app's pick, tap if right</span></b><small>${esc(f.why || '')}</small>${quoteLine(tid, f.guess)}</button>` : f.why ? `<p class="note" style="margin:6px 0"><b style="display:inline">Why it is asking:</b> ${esc(f.why)}</p>` : '';
   return `<div class="finsug">${mine}<span class="sub">Likeliest, with the reason${f.only ? ` · the serial /${f.run} fits only ${esc(f.only)}` : ''}</span>${top.map(r =>
     `<button type="button" class="finopt" data-finish="${esc(r.label)}" aria-pressed="${r.label === current}"><b>${esc(r.label)}</b><small>${esc(r.why.join(' · ') || 'nothing rules it out')}</small>${quoteLine(tid, r.label)}</button>`).join('')}
-    ${lookFor(top.map(r => r.label), f.run, f.stamp, f.back_read)}<span class="sub">${f.known ? `Compared with ${f.known} of your photographed cards from this set.` : 'No photographed cards with a known finish in this set yet, so this rests on the serial, the back stamp and border colour only.'}</span></div>`;
+    ${lookFor([...(f.guess ? [f.guess] : []), ...top.map(r => r.label)], f.run, f.stamp, f.back_read, f.key)}<span class="sub">${f.known ? `Compared with ${f.known} of your photographed cards from this set.` : 'No photographed cards with a known finish in this set yet, so this rests on the serial, the back stamp and border colour only.'}</span></div>`;
 }
 /* ---------- what to look for on the card itself, when the app cannot settle the finish ---------- */
 const TELLS = {   // general Topps Chrome traits, not checked against this year's cards one by one
+  'Preferred': 'The word "Preferred" repeats in the background of the design (per Checklist Insider, for Panini Rookies & Stars).',
   'Base': 'Plain mirror-silver chrome. Tilt it under a light: the shine stays silver, with no rainbow and no repeating pattern.',
   'Refractor': 'Tilt it under a light: a smooth rainbow sweeps across the whole card, with no repeating shapes in it.',
   'X-Fractor': 'A grid of small squares, like a checkerboard, across the whole card. Easiest to see in the background behind the player.',
@@ -211,11 +215,11 @@ const TELLS = {   // general Topps Chrome traits, not checked against this year'
   'Superfractor': 'Gold all over with a spiral pattern, and numbered 1/1.',
 };
 const tellFor = pat => TELLS[pat] || TELLS[Object.keys(TELLS).find(k => k !== 'Base' && pat.toLowerCase().includes(k.toLowerCase())) || ''] || '';
-function lookFor(labels, run, stamp, backSeen) {
-  const c = [...new Set(labels)].map(l => { const f = finishFields(l); return {label: l, color: f.color, pattern: f.pattern, run: l === 'Base' ? 0 : RUNS[l.split(' ')[0].toLowerCase()] || 0}; });
+function lookFor(labels, run, stamp, backSeen, key) {
+  const c = [...new Set(labels)].map(l => { const f = finishFields(l); return {label: l, color: f.color, pattern: f.pattern, run: l === 'Base' ? 0 : key ? runOf(l, key) : RUNS[l.split(' ')[0].toLowerCase()] || 0}; });
   if (c.length < 2) return '';
   const steps = [], hasBase = c.some(x => x.label === 'Base'), numbered = c.filter(x => x.run);
-  if (!run && numbered.length) steps.push(`<b>Look for a stamped serial number</b> (like 12/50), on the back first, then the front. ${numbered.map(x => `/${x.run} means ${esc(x.label.split(' ')[0])}`).join('; ')}. ${c.some(x => !x.run) ? `No number at all points to ${esc(c.filter(x => !x.run).map(x => x.label).join(' or '))}.` : ''} <span class="muted">These print runs are the usual Topps Chrome ones; I have not checked each against this year's odds sheet.</span>`);
+  if (!run && numbered.length) steps.push(`<b>Look for a stamped serial number</b> (like 12/50), on the back first, then the front. ${numbered.map(x => `/${x.run} means ${esc(key && SET_RUNS[key] ? x.label : x.label.split(' ')[0])}`).join('; ')}. ${c.some(x => !x.run) ? `No number at all points to ${esc(c.filter(x => !x.run).map(x => x.label).join(' or '))}.` : ''} <span class="muted">These print runs are the usual Topps Chrome ones; I have not checked each against this year's odds sheet.</span>`);
   if (hasBase && !stamp) steps.push(`<b>Read the small print on the back</b>, near the card number${backSeen ? ' (I could not find it in your photo)' : ''}. If it says REFRACTOR or names a parallel, it is not base. Base has no such word.`);
   if (hasBase) steps.push(`<b>Tilt it under a light.</b> ${TELLS.Base} Any rainbow or pattern means a parallel.`);
   const pats = [...new Set(c.filter(x => x.label !== 'Base').map(x => x.pattern))];
