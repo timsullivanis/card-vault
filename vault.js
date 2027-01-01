@@ -476,6 +476,8 @@ async function refreshBatches() {
   clearTimeout(pollT);
   const busy = V.batches.some(b => b.captures.some(c => ['queued', 'processing'].includes(c.state))) || V.queue.length;
   if (busy) pollT = setTimeout(() => { pump(); refreshBatches(); }, 2000);
+  else if (V.wasReading) chime([523]);
+  V.wasReading = !!busy;
 }
 const draw = () => { if (['scan', 'review'].includes(state.tab) && !$('dialog[open]') && document.activeElement?.tagName !== 'INPUT') { V.own = {}; V2[state.tab](); } };
 function reviewCount() {
@@ -489,11 +491,25 @@ const FB = {info: null, asked: false, busy: false, t0: 0, dpi: LS('fbdpi', '300'
 async function flatbedInfo() { if (FB.asked || RO) return; FB.asked = true; try { FB.info = await api('/api/scan/flatbed'); } catch { FB.info = null; } if (FB.info?.available) { draw(); flatbedResume(); } }
 // A scan started before this page was refreshed (or in another tab) is still running or waiting on the computer: show
 // the scanner as busy until it ends, then collect the picture, so a scan is never lost or done twice.
+// A short, soft chime so the owner can walk away from the scanner: two rising notes when a scan has come in (time to flip
+// or change the page), one low note when the cards on it have been read. Browsers only allow sound after a click, so
+// the sound is set up on the Scan button press.
+let chimeCtx = null;
+function chimeReady() { try { chimeCtx ||= new (window.AudioContext || window.webkitAudioContext)(); if (chimeCtx.state === 'suspended') chimeCtx.resume(); } catch {} }
+function chime(notes) {
+  if (!chimeCtx) return;
+  try {
+    notes.forEach((hz, n) => { const o = chimeCtx.createOscillator(), g = chimeCtx.createGain(), t = chimeCtx.currentTime + n * 0.22;
+      o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      o.connect(g); g.connect(chimeCtx.destination); o.start(t); o.stop(t + 0.65); });
+  } catch {}
+}
 async function flatbedCollect() {
   const r = await fetch('/api/scan/flatbed/last'); if (!r.ok) return false;
   const id = r.headers.get('X-Scan-Id') || '', side = nextSide();
   await enqueue(await r.blob(), {src: 'flatbed', side});
   await fetch('/api/scan/flatbed/claim?id=' + encodeURIComponent(id), {method: 'POST'}).catch(() => {});
+  chime([660, 880]);
   toast(side === 'back' ? 'Collected the back that was scanned. Put the next page on the glass.' : 'Collected the scan that was waiting.');
   return true;
 }
@@ -510,7 +526,7 @@ async function flatbedResume() {
 async function flatbedScan() {
   if (FB.busy) return;
   if (V.scan.intent === 'fill' && !V.scan.fillPage) return toast('Pick a page first', true);
-  FB.busy = true; FB.t0 = Date.now(); draw();
+  FB.busy = true; FB.t0 = Date.now(); chimeReady(); draw();
   try {
     const r = await fetch('/api/scan/flatbed?dpi=' + FB.dpi, {method: 'POST'});
     if (r.status === 409) { FB.busy = false; FB.info = await api('/api/scan/flatbed'); return flatbedResume(); }
@@ -518,8 +534,9 @@ async function flatbedScan() {
     const side = nextSide(), scanId = r.headers.get('X-Scan-Id') || '';
     await enqueue(await r.blob(), {src: 'flatbed', side});
     if (scanId) fetch('/api/scan/flatbed/claim?id=' + encodeURIComponent(scanId), {method: 'POST'}).catch(() => {});
+    chime([660, 880]);
     toast(pairedMode() ? (side === 'back' ? 'Back scanned. Put the next page on the glass.' : 'Front scanned. Now flip the page over and scan again.') : 'Scanned');
-  } catch (e) { toast(e.message || 'Scan failed', true); }
+  } catch (e) { chime([330, 247]); toast(e.message || 'Scan failed', true); }
   finally { FB.busy = false; draw(); }
 }
 function pagesToFill() {
