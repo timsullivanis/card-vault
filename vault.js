@@ -797,18 +797,19 @@ function reviewItem(i, b) {
 // nothing changed; otherwise the card they were looking at stays where it was on screen, the panels they had opened stay
 // open, and anything typed but not yet saved is put back.
 function putKeepingPlace(h) {
-  const root = el();
-  if (root.dataset.tab === 'review' && V.reviewHtml === h) return;
+  const root = el(), here = !!root.querySelector(':scope > [data-review-mark]');   // is the Review screen what is showing now?
+  h = '<i hidden data-review-mark></i>' + h;
+  if (here && V.reviewHtml === h) return;
   const key = n => n.dataset.rv ? 'rv' + n.dataset.rv : n.dataset.fc ? 'fc' + n.dataset.fc : '';
   const cards = [...root.querySelectorAll('.rv')].filter(key);
-  const anchor = root.dataset.tab === 'review' ? cards.find(n => n.getBoundingClientRect().bottom > 80) : null;
+  const anchor = here ? cards.find(n => n.getBoundingClientRect().bottom > 80) : null;
   const at = anchor ? [key(anchor), anchor.getBoundingClientRect().top] : null;
   const opened = new Set(), typed = {};
   for (const n of cards) {
     n.querySelectorAll('details').forEach((d, j) => { if (d.open !== d.hasAttribute('data-open0')) opened.add(`${key(n)}|${j}|${d.open}`); });
     n.querySelectorAll('input,textarea,select').forEach((f, j) => { if (f.value !== f.defaultValue) typed[`${key(n)}|${j}`] = f.value; });
   }
-  root.innerHTML = h; root.dataset.tab = 'review'; V.reviewHtml = h;
+  root.innerHTML = h; V.reviewHtml = h;
   for (const n of root.querySelectorAll('.rv')) {
     const k = key(n); if (!k) continue;
     n.querySelectorAll('details').forEach((d, j) => { if (d.open) d.setAttribute('data-open0', ''); if (opened.has(`${k}|${j}|true`)) d.open = true; if (opened.has(`${k}|${j}|false`)) d.open = false; });
