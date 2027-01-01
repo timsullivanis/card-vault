@@ -456,6 +456,24 @@ body:not([data-tab=grade]) table.desk .g,body:not([data-tab=buyback]) table.desk
       <label class="btn" style="color:var(--text);display:inline-flex;align-items:center">Choose file<input type="file" id="csvFile" accept=".csv,.tsv,.txt,text/csv" hidden></label>
       <button class="btn" id="btnHeader">Copy header row</button>
       <a class="btn" href="/api/export.csv" style="text-decoration:none;display:inline-flex;align-items:center">Export all to CSV</a>
+      <div id="cdpBox" style="flex-basis:100%;border:1px solid var(--line, #333842);border-radius:8px;padding:10px 12px;margin-bottom:6px">
+        <strong>Card Dealer Pro</strong>
+        <p class="note" id="cdpNote" style="margin:6px 0">Checking...</p>
+        <button class="btn primary" id="cdpOpen" type="button">Open the folder to send</button>
+        <a class="btn" href="/picks" style="text-decoration:none;display:inline-flex;align-items:center" id="cdpPicks">Settle the ones that differ</a>
+        <a href="https://v2.carddealerpro.com/inventory" target="_blank" rel="noopener" style="margin-left:8px">Open Card Dealer Pro</a>
+      </div>
+      <script>
+        const cdpShow = () => fetch('/api/cdp').then(r => r.json()).then(s => {
+          const n = (k, one, many) => s[k] + ' ' + (s[k] === 1 ? one : many);
+          document.getElementById('cdpNote').textContent = `${n('waiting', 'card is', 'cards are')} waiting to go up. ${n('sent', 'card is', 'cards are')} up and waiting for an answer. ` +
+            `${s.agreed} agreed. ${n('to_settle', 'card needs', 'cards need')} you to settle the finish. ${n('to_correct_in_cdp', 'settled card needs', 'settled cards need')} correcting in Card Dealer Pro.`;
+          document.getElementById('cdpOpen').disabled = !s.waiting;
+          document.getElementById('cdpPicks').textContent = s.to_settle ? `Settle the ${s.to_settle} that differ` : 'Nothing to settle';
+        }).catch(() => {});
+        document.getElementById('cdpOpen').addEventListener('click', () => fetch('/api/cdp/open', {method: 'POST'}));
+        cdpShow(); setInterval(cdpShow, 30000);
+      </script>
       <a class="btn primary" id="ebayNew" href="/api/export/ebay.csv" style="text-decoration:none;display:inline-flex;align-items:center">Download new cards for eBay</a>
       <a href="/api/export/ebay.csv?limit=10" style="align-self:center">Try 10 first</a>
       <a href="https://www.ebay.com/collection/hub" target="_blank" rel="noopener" style="align-self:center">Open eBay My Collection</a>
