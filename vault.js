@@ -558,6 +558,15 @@ function renderScan() {
       ${b && !working && !local && caps.length ? `<span class="q ok">${plural(caps.length, 'photo')} synced to the computer</span>` : ''}
       ${avg != null ? `<span class="q">ready for the next shot in ${avg} ms (average of ${V.timing.length})</span>` : ''}</div>
     ${local || failedLocal || working ? `<div class="rowbtns"><button class="btn small" data-pause>${s.paused ? 'Resume sending' : 'Pause sending'}</button>${failedLocal || failed.length ? '<button class="btn small" data-retry>Retry failures</button>' : ''}</div>` : ''}`;
+  // Earlier batches that still hold cards nobody saved (a new batch was started, or the page was opened in another
+  // browser): show them here so nothing read from a scan is ever stranded out of sight.
+  for (const ob of (V.batches || []).filter(x => x !== b && !x.undone_at)) {
+    const os = batchSummary(ob); if (!os.clear && !os.review) continue;
+    const pages = [...new Set(ob.captures.filter(c => c.side === 'front').map(c => c.page).filter(Boolean))].join(', ');
+    h += `<div class="card2" style="margin-top:12px"><h3>Earlier scans not saved yet</h3><span class="sub">${esc(pages || 'Batch ' + ob.id)}</span>${summaryChips(ob)}
+      <div class="rowbtns">${os.clear ? `<button class="btn primary" data-saveall="${ob.id}">Save all clear (${os.clear})</button>` : ''}${os.review ? `<button class="btn" data-go="review">Review ${os.review}</button>` : ''}</div>
+      <div class="igrid">${ob.items.filter(i => i.state === 'clear' || i.state === 'review').map(i => `<div class="ig ${i.state === 'clear' ? 'saved' : 'review'}">${i.thumb ? `<img src="/scans/${esc(i.thumb)}" alt="">` : ''}<span>${esc((i.pick || {}).player || 'Needs a look')}</span></div>`).join('')}</div></div>`;
+  }
   if (b && b.items.length) {
     h += `<div class="card2" style="margin-top:12px"><h3>This batch</h3><span class="sub">${plural(caps.filter(c => c.side === 'front').length, 'photo')}${b.undone_at ? ' · undone' : ''}</span>${summaryChips(b)}
       <div class="rowbtns">${sum.clear ? `<button class="btn primary" data-saveall="${b.id}">Save all clear (${sum.clear})</button>` : ''}${sum.review ? `<button class="btn" data-go="review">Review ${sum.review}</button>` : ''}
