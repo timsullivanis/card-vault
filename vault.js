@@ -8,7 +8,7 @@ const V = {
   grade: {},
   set: LS('set', PRIORITY[0]), bset: LS('bset', PRIORITY[0]), bq: '', cols3: LS('cols3') === '1',
   sf: {filter: 'all', mode: 'any', finish: '', team: '', rookie: false, q: ''},
-  scan: {intent: LS('intent', 'add'), mode: LS('mode', 'page'), binder: LS('binder', 'Binder'), fillPage: '', paused: false},
+  scan: {auto: LS('autoset', '1') === '1', intent: LS('intent', 'add'), mode: LS('mode', 'page'), binder: LS('binder', 'Binder'), fillPage: '', paused: false},
   batches: [], queue: [], order: [], scroll: {}, own: {}, timing: JSON.parse(LS('timing', '[]')),
 };
 const el = () => $('#v2');
@@ -407,12 +407,12 @@ const tx = async (mode, fn) => { const db = await idb(); return new Promise((res
 async function loadQueue() { try { V.queue = (await tx('readonly', s => s.getAll())) || []; } catch { V.queue = []; } }
 function curBatch(fresh) {
   let b = null; try { b = JSON.parse(LS('batch', 'null')); } catch {}
-  const s = V.scan, want = s.intent === 'fill' ? {intent: 'fill', page: s.fillPage, binder: ''} : {intent: 'add', set: V.set, binder: s.binder};
+  const s = V.scan, want = s.intent === 'fill' ? {intent: 'fill', page: s.fillPage, binder: ''} : {intent: 'add', set: s.auto ? 'auto' : V.set, binder: s.binder};
   if (fresh || !b || b.intent !== want.intent || (want.intent === 'fill' ? b.page !== want.page : b.set !== want.set || b.binder !== want.binder)) {
-    const [year, brand] = V.set.split('|'), label = (allSets().find(([k]) => k === V.set) || ['', ''])[1].replace(/^\d+ /, '');
+    const [year, brand] = s.auto ? ['0', ''] : V.set.split('|'), label = s.auto ? '' : (allSets().find(([k]) => k === V.set) || ['', ''])[1].replace(/^\d+ /, '');
     const nums = state.cards.map(c => Number((String(c.page_or_slot).match(/^Batch(\d+)-/i) || [])[1]) || 0);
     b = want.intent === 'fill' ? {client_id: 'b' + uid(), intent: 'fill', page: want.page, binder: '', n: 0}
-      : {client_id: 'b' + uid(), intent: 'add', set: V.set, year: Number(year), brand_set: label || brand, binder: s.binder, tag: 'Batch' + (Math.max(0, ...nums, Number(LS('lastTag', '0'))) + 1), n: 0};
+      : {client_id: 'b' + uid(), intent: 'add', set: want.set, year: Number(year), brand_set: label || brand, binder: s.binder, tag: 'Batch' + (Math.max(0, ...nums, Number(LS('lastTag', '0'))) + 1), n: 0};
     if (b.tag) LSS('lastTag', b.tag.replace('Batch', ''));
     LSS('batch', JSON.stringify(b));
   }
@@ -513,10 +513,10 @@ function renderScan() {
   const sum = b ? batchSummary(b) : null, avg = V.timing.length ? Math.round(V.timing.reduce((a, x) => a + x, 0) / V.timing.length) : null;
   const secure = window.isSecureContext && navigator.mediaDevices?.getUserMedia;
   let h = `<div class="seg"><button data-intent="add" aria-pressed="${s.intent === 'add'}">Add cards</button><button data-intent="fill" aria-pressed="${s.intent === 'fill'}">Fill missing photos</button></div>`;
-  if (s.intent === 'add') h += `${setChips(V.set, false, 'data-set')}
+  if (s.intent === 'add') h += `<div class="seg"><button data-autoset="1" aria-pressed="${s.auto}">Work out the set for me</button><button data-autoset="0" aria-pressed="${!s.auto}">I'll pick the set</button></div>${s.auto ? '' : setChips(V.set, false, 'data-set')}
     <div class="seg"><button data-mode="page" aria-pressed="${s.mode === 'page'}">Binder page</button><button data-mode="single" aria-pressed="${s.mode === 'single'}">One card</button><button data-mode="loose" aria-pressed="${s.mode === 'loose'}">Loose cards</button></div>
     <div class="findbar"><input id="scBinder" type="text" value="${esc(s.binder)}" placeholder="Where these cards live (Binder 1, Box…)" aria-label="Location"></div>
-    <p class="note">${esc(setName(V.set))} is used as a hint; cards from another set go to Review. ${s.mode === 'page' ? 'Get the whole page in view, any way up. Always front first, then the back of the same page, then the next page: the order tells me which side each photo is. Photos wait in a queue and are read in order, and questions collect in Review for when you are done.' : s.mode === 'loose' ? 'Lay 2 to 9 cards apart on a plain, darker surface.' : 'One card, filling the frame.'}</p>${pairedMode() ? `<p class="nextside">Next photo: <b>${esc(nextLabel())}</b>${nextSide() === 'back' ? ' <button class="btn small" data-noback>No back: next page</button>' : ''}</p>` : ''}`;
+    <p class="note">${s.auto ? 'Any mix of sets on a page is fine: the front gives the player and the back settles the set and number, so always scan the back too.' : esc(setName(V.set)) + ' is used as a hint; cards from another set go to Review.'} ${s.mode === 'page' ? 'Get the whole page in view, any way up. Always front first, then the back of the same page, then the next page: the order tells me which side each photo is. Photos wait in a queue and are read in order, and questions collect in Review for when you are done.' : s.mode === 'loose' ? 'Lay 2 to 9 cards apart on a plain, darker surface.' : 'One card, filling the frame.'}</p>${pairedMode() ? `<p class="nextside">Next photo: <b>${esc(nextLabel())}</b>${nextSide() === 'back' ? ' <button class="btn small" data-noback>No back: next page</button>' : ''}</p>` : ''}`;
   else h += `<div class="findbar"><select id="scPage">${pages.map(p => `<option value="${esc(p.page)}" ${p.page === s.fillPage ? 'selected' : ''}>${esc(p.page)} · ${p.need ? p.need + ' without a photo' : 'all have photos'}</option>`).join('') || '<option>No pages logged</option>'}</select></div>
     ${fp ? `<div class="igrid">${[...Array(9)].map((_, i) => { const c = fp.cards[i + 1]; return `<div class="ig ${c ? (imgSrc(c.front_image_path) ? 'saved' : 'review') : 'empty'}"><u>${i + 1}</u>${c && imgSrc(c.front_image_path) ? `<img src="${esc(imgSrc(c.front_image_path))}" alt="">` : ''}<span>${c ? esc(c.player) : 'nothing logged'}</span></div>`; }).join('')}</div>
     <p class="note">The photo is attached to the cards already logged in these slots. No new copies are added. The label ${esc(fp.page)} records where Gemini saw them, so a card that has moved is flagged for you.</p>` : ''}`;
@@ -612,7 +612,7 @@ async function addFiles(files, extra = {}) {
 /* ---------- Review ---------- */
 const WHY = {
   unreadable: 'Could not read a name on this card', unsure_name: 'The name is only a rough match', close_call: 'Two players fit what was read',
-  several_cards: 'This player has more than one card in the set', other_brand: 'This looks like a different brand from the set you chose', other_set: 'This player is not in the set you chose',
+  several_cards: 'This player has more than one card in the set', other_brand: 'This looks like a different brand from the set you chose', other_set: 'This player is not in the set you chose', needs_back: 'Waiting for the back of this card: it settles which set and number this is',
   looks_insert: 'This looks like an insert, not the regular card', repeat_in_batch: 'The same card appears twice in this batch: a second copy, or the same card photographed twice?',
   finish_differs: 'The card is right, but the finish logged for it does not match what I read on the card.', already_have: 'You already have this card with a photo: a second copy, or the same one?', which_copy: 'You have this card logged in more than one finish. Which one is this? See what to look for below.', front_only: 'The name matches, but this player is in more than one set and I have no back photo to tell which. Please check the set.', many_names: 'This card names several players (a leaders or team card). Search for it by its card number.', check_set: 'The number and name fit this card, but I could not read the year or the set name to be sure. Please check.', back_unconfirmed: 'The front looks like this card, but I could not confirm it from the back. Please check the set and number.', back_differs: 'The front looks like this card, but the back shows a different year. Please check.', number_differs: 'You have this player in this set logged under a different number. Is this that card?',
   photo_differs: 'The photo does not look like the card logged in this slot', no_record_here: 'No card is logged in this slot', record_but_empty: 'A card is logged here but the pocket looks empty',
@@ -837,6 +837,7 @@ async function onClick(e) {
     return;
   }
   if (d.flatbed !== undefined) return flatbedScan();
+  if (d.autoset !== undefined) { V.scan.auto = d.autoset === '1'; LSS('autoset', V.scan.auto ? '1' : '0'); return renderScan(); }
   if (d.fbdpi) { FB.dpi = d.fbdpi === '600' ? 600 : 300; LSS('fbdpi', String(FB.dpi)); return renderScan(); }
   if (d.cam !== undefined) return openCam('front');
   if (d.back !== undefined) return openCam('back');
