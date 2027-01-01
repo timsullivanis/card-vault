@@ -456,6 +456,11 @@ body:not([data-tab=grade]) table.desk .g,body:not([data-tab=buyback]) table.desk
       <label class="btn" style="color:var(--text);display:inline-flex;align-items:center">Choose file<input type="file" id="csvFile" accept=".csv,.tsv,.txt,text/csv" hidden></label>
       <button class="btn" id="btnHeader">Copy header row</button>
       <a class="btn" href="/api/export.csv" style="text-decoration:none;display:inline-flex;align-items:center">Export all to CSV</a>
+      <a class="btn primary" id="ebayNew" href="/api/export/ebay.csv" style="text-decoration:none;display:inline-flex;align-items:center">Download new cards for eBay</a>
+      <a href="/api/export/ebay.csv?limit=10" style="align-self:center">Try 10 first</a>
+      <a href="https://www.ebay.com/collection/hub" target="_blank" rel="noopener" style="align-self:center">Open eBay My Collection</a>
+      <p class="note" id="ebayNote" style="flex-basis:100%">Makes the file eBay's My Collection wants. On eBay: Add item, Add with a CSV, Sports trading cards, then drop the file in. Each card is put in a file only once, so uploading never makes doubles.</p>
+      <script>fetch('/api/export/ebay').then(r => r.json()).then(s => { document.getElementById('ebayNew').textContent = s.new ? `Download ${s.new} new card${s.new === 1 ? '' : 's'} for eBay` : 'Nothing new for eBay'; document.getElementById('ebayNote').append(` ${s.sent} already sent.` + (s.finish_not_settled ? ` ${s.finish_not_settled} held back until their finish is confirmed.` : '')); }).catch(() => {});</script>
     </div>
     <p id="ioMsg" style="white-space:pre-wrap"></p>
   </div>
