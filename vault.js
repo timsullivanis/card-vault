@@ -769,6 +769,11 @@ function shell() {
   $('#camFallback').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f, pairedMode() ? {} : {side: cam.side}); cam.side = 'front'; };
   addEventListener('resize', () => cam.stream && layoutGuide());
   $('#zoomX').onclick = () => $('#zoom').style.display = 'none';
+  const bq = $('#btnQuit');
+  if (bq) { if (RO || !['localhost', '127.0.0.1'].includes(location.hostname)) bq.style.display = 'none';
+    bq.onclick = async () => { if (!confirm('Close Card Vault? Your cards and scans are kept. Reopen it from the desktop shortcut.')) return;
+      try { await fetch('/api/quit', {method: 'POST'}); } catch {}
+      document.body.innerHTML = '<div style="padding:48px 24px;text-align:center;font-size:18px">Card Vault is closed.<br><br>You can close this tab. Reopen it from the desktop shortcut.</div>'; }; }
   $('#zoom img').onclick = () => $('#zoom').classList.toggle('big');
   document.addEventListener('click', e => {
     const z = e.target.closest('[data-zoom]'); if (z) { $('#zoom img').src = z.src; $('#zoom').classList.remove('big'); $('#zoom').style.display = 'block'; }
