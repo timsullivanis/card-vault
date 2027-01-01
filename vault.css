@@ -248,3 +248,8 @@ body[data-tab=binder] .syncbar,body[data-tab=sets] .syncbar,body[data-tab=scan] 
 .warnq{margin:4px 0 0;font-size:13px;color:#ffb347;font-weight:600;text-transform:none;letter-spacing:0}
 
 .fcback{margin:8px 0}.fcback img{display:block;width:100%;max-width:420px;border-radius:8px;border:1px solid #2a3442;cursor:zoom-in}
+
+.fdesc{margin:.5rem 0 0;display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;gap:.3rem .8rem;font-size:.86rem}
+.fdesc dt{font-weight:600}
+.fdesc dd{margin:0;opacity:.85}
+@media (max-width:520px){.fdesc{grid-template-columns:1fr}.fdesc dd{margin-bottom:.35rem}}

@@ -214,6 +214,43 @@ const TELLS = {   // general Topps Chrome traits, not checked against this year'
   'Foil': 'A flat foil shine rather than a rainbow.',
   'Superfractor': 'Gold all over with a spiral pattern, and numbered 1/1.',
 };
+// What a finish looks like, by the words in its name. Longest name first, so "Football Leather" wins over "Leather".
+// These are the usual traits of each kind of finish, written from the names and the makers' usual designs; they have
+// not been checked card by card against this year's sets.
+const LOOKS = [
+  ['red white & blue', 'Three colours together: red, white and blue.'], ['red/white/blue', 'Three colours together: red, white and blue.'],
+  ['football leather', TELLS['Football Leather']], ['pigskin', 'A pebbled texture like the surface of a football.'],
+  ['first day issue', 'Carries a "First Day Issue" stamp.'], ['molten mercury', 'Swirls like liquid metal.'],
+  ['mini-diamond', TELLS['Mini-Diamond']], ['logofractor', 'Small maker logos repeated across the background.'], ['panini logo', 'Small Panini logos repeated across the background.'],
+  ['frozenfractor', 'A frosted, icy look.'], ['superfractor', TELLS.Superfractor], ['x-fractor', TELLS['X-Fractor']],
+  ['prism', TELLS.Prism], ['refractor', TELLS.Refractor], ['raywave', TELLS.RayWave], ['wave', TELLS.Wave], ['lava', TELLS.Lava],
+  ['pulsar', TELLS.Pulsar], ['geometric', TELLS.Geometric], ['shimmer', TELLS.Shimmer], ['speckle', TELLS.Speckle],
+  ['negative', TELLS.Negative], ['flash', TELLS.Flash], ['foil', TELLS.Foil], ['tie dye', 'Several colours swirled together, like tie-dye.'],
+  ['neon', 'Very bright neon colouring.'], ['fluorescent', 'Very bright, glowing colour.'],
+  ['checker', 'A checkerboard of the two colours named.'], ['snakeskin', 'A scaly texture like snakeskin.'], ['tiger stripe', 'Tiger stripes across the card.'],
+  ['camo', 'Camouflage blotches.'], ['honeycomb', 'A pattern of six-sided cells, like honeycomb.'], ['sparkle', 'Packed with tiny glittering dots.'],
+  ['glitter', 'Packed with tiny glittering dots.'], ['disco', 'Small round dots all over, like a disco ball.'], ['lazer', 'Thin straight lines of light crossing the card.'],
+  ['scope', 'Rings of small dots spreading out from the middle.'], ['ice', 'Jagged shards, like cracked ice.'], ['cherry blossom', 'Blossom flowers in the background.'],
+  ['plum blossom', 'Blossom flowers in the background.'], ['lotus flower', 'Lotus flowers in the background.'], ['stars', 'Small stars in the background.'],
+  ['genesis', 'A burst of many colours.'], ['nebula', 'Many colours swirled like a galaxy.'], ['pandora', 'Many colours blended together.'],
+  ['reactive', 'A blotchy ripple pattern in the colour named.'], ['tessellation', 'Interlocking repeated shapes.'], ['spectris', 'Fine lines that split the light into colours.'],
+  ['preferred', TELLS.Preferred], ['no huddle', 'Comes only from No Huddle boxes.'], ['choice', 'Comes only from Choice boxes.'], ['fotl', 'First Off The Line: from online-only boxes.'],
+  ['mosaic', 'Small angular tiles across the whole card, like a mosaic.'],
+];
+const COLOUR_WORDS = ['red', 'blue', 'green', 'purple', 'gold', 'orange', 'pink', 'white', 'black', 'teal', 'aqua', 'yellow', 'silver', 'navy', 'platinum'];
+function describeFinish(label, key) {
+  const shiny = /chrome|prizm|mosaic|select|optic|finest/.test(key || ''), low = label.toLowerCase(), parts = [];
+  if (label === 'Base') return shiny ? TELLS.Base : 'The plain version: no added colour, no pattern, no serial number.';
+  if (low === 'silver') return (/prizm/.test(key || '') ? 'The rainbow-shine version with no added colour. The back says PRIZM.' : 'Smooth rainbow shine with no added colour and no tile pattern.') + ' Not numbered.';
+  const cols = COLOUR_WORDS.filter(c => new RegExp('\\b' + c + '\\b').test(low));
+  if (cols.length && !/red.white.*blue/.test(low)) parts.push(`${cols.map(c => c[0].toUpperCase() + c.slice(1)).join(' and ')} colouring${cols.length === 1 ? ', most visible in the border' : ''}.`);
+  const seen = new Set();
+  for (const [w, t] of LOOKS) if (low.includes(w) && ![...seen].some(x => x.includes(w))) { seen.add(w); parts.push(t); }
+  if (!parts.length) parts.push('No description yet for this one.');
+  const run = runOf(label, key);
+  parts.push(run === 1 ? 'One of one: stamped 1/1.' : run ? `Numbered: stamped with a serial out of ${run}.` : 'Not numbered.');
+  return parts.join(' ');
+}
 const tellFor = pat => TELLS[pat] || TELLS[Object.keys(TELLS).find(k => k !== 'Base' && pat.toLowerCase().includes(k.toLowerCase())) || ''] || '';
 function lookFor(labels, run, stamp, backSeen, key) {
   const c = [...new Set(labels)].map(l => { const f = finishFields(l); return {label: l, color: f.color, pattern: f.pattern, run: l === 'Base' ? 0 : key ? runOf(l, key) : RUNS[l.split(' ')[0].toLowerCase()] || 0}; });
@@ -241,12 +278,14 @@ function finishPicker(key, serial, stamp, current) {
   if (run) list = list.filter(l => runOf(l, key) === run).concat(list.filter(l => runOf(l, key) !== run && l !== 'Base'));
   const hint = [run ? `Serial /${run} narrows it to the first ${list.filter(l => runOf(l, key) === run).length || 0} choices; colour and serial alone do not decide the pattern.` : '',
     stamp ? `The back reads ${stamp}.` : ''].filter(Boolean).join(' ');
-  const chip = l => `<button type="button" class="chipb" data-finish="${esc(l)}" aria-pressed="${l === current}">${esc(l)}</button>`;
+  const chip = l => `<button type="button" class="chipb" data-finish="${esc(l)}" title="${esc(describeFinish(l, key))}" aria-pressed="${l === current}">${esc(l)}</button>`;
+  const guide = ls => `<details class="look"><summary>What each of these looks like (${ls.length})</summary><dl class="fdesc">${ls.map(l => `<dt>${esc(l)}</dt><dd>${esc(describeFinish(l, key))}</dd>`).join('')}</dl><p class="sub">These are the usual traits of each kind of finish, not checked card by card against this set. The serial number and the word on the back are the firm tests.</p></details>`;
   // With no serial read, the everyday finishes come first and the numbered ones fold away: a numbered card shows its stamp.
   const rare = run ? [] : list.filter(l => runOf(l, key) > 0 && l !== current), main = list.filter(l => !rare.includes(l));
   return `<div class="chips" style="flex-wrap:wrap;overflow:visible">${main.map(chip).join('')}
     <button type="button" class="chipb" data-finish="__other">Other…</button></div>
-    ${rare.length ? `<details class="look"><summary>Numbered finishes (${rare.length}): only if the card has a serial stamp like 23/99</summary><div class="chips" style="flex-wrap:wrap;overflow:visible">${rare.map(chip).join('')}</div></details>` : ''}${hint ? `<p class="note">${esc(hint)}</p>` : ''}`;
+    ${guide(main)}
+    ${rare.length ? `<details class="look"><summary>Numbered finishes (${rare.length}): only if the card has a serial stamp like 23/99</summary><div class="chips" style="flex-wrap:wrap;overflow:visible">${rare.map(chip).join('')}</div>${guide(rare)}</details>` : ''}${hint ? `<p class="note">${esc(hint)}</p>` : ''}`;
 }
 
 /* ---------- tiles ---------- */
