@@ -184,8 +184,9 @@ function quoteLine(tid, label) {
 }
 function finBlock(tid, current) {
   const f = V.fin[tid]; if (!f || !f.ranked.length) return '';
-  const top = f.ranked.filter((r, n) => n === 0 || r.score > 0).slice(0, 3);
-  return `<div class="finsug"><span class="sub">Likeliest, with the reason${f.only ? ` · the serial /${f.run} fits only ${esc(f.only)}` : ''}</span>${top.map(r =>
+  const top = f.ranked.filter((r, n) => n === 0 || r.score > 0).slice(0, 3).filter(r => r.label !== f.guess);
+  const mine = f.guess ? `<button type="button" class="finopt" data-finish="${esc(f.guess)}" aria-pressed="${f.guess === current}"><b>${esc(f.guess)} <span class="muted" style="font-weight:400">· the app's pick, tap if right</span></b><small>${esc(f.why || '')}</small>${quoteLine(tid, f.guess)}</button>` : f.why ? `<p class="note" style="margin:6px 0"><b style="display:inline">Why it is asking:</b> ${esc(f.why)}</p>` : '';
+  return `<div class="finsug">${mine}<span class="sub">Likeliest, with the reason${f.only ? ` · the serial /${f.run} fits only ${esc(f.only)}` : ''}</span>${top.map(r =>
     `<button type="button" class="finopt" data-finish="${esc(r.label)}" aria-pressed="${r.label === current}"><b>${esc(r.label)}</b><small>${esc(r.why.join(' · ') || 'nothing rules it out')}</small>${quoteLine(tid, r.label)}</button>`).join('')}
     ${lookFor(top.map(r => r.label), f.run, f.stamp, f.back_read)}<span class="sub">${f.known ? `Compared with ${f.known} of your photographed cards from this set.` : 'No photographed cards with a known finish in this set yet, so this rests on the serial, the back stamp and border colour only.'}</span></div>`;
 }
