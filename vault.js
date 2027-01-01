@@ -506,7 +506,7 @@ function chime(notes, words) {
   try {
     if (chimeCtx.state === 'suspended') chimeCtx.resume();
     [...notes, ...notes].forEach((hz, n) => { const o = chimeCtx.createOscillator(), g = chimeCtx.createGain(), t = chimeCtx.currentTime + n * 0.22;
-      o.type = 'triangle'; o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.0, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      o.type = 'square'; o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.0, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
       o.connect(g); g.connect(chimeCtx.destination); o.start(t); o.stop(t + 0.95); });
   } catch {}
 }
