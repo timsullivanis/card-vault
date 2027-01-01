@@ -253,3 +253,9 @@ body[data-tab=binder] .syncbar,body[data-tab=sets] .syncbar,body[data-tab=scan] 
 .fdesc dt{font-weight:600}
 .fdesc dd{margin:0;opacity:.85}
 @media (max-width:520px){.fdesc{grid-template-columns:1fr}.fdesc dd{margin-bottom:.35rem}}
+
+.fsamp{float:left;display:flex;gap:4px;align-items:flex-end;margin:0 .6rem .3rem 0;position:relative}
+.fsamp img{width:46px;height:64px;object-fit:cover;border-radius:4px;border:1px solid #2a3442;cursor:zoom-in}
+.fsamp img.near{width:64px;object-fit:none;object-position:50% 12%}
+.fsamp small{position:absolute;left:0;bottom:0;background:#000a;font-size:.62rem;padding:0 3px;border-radius:0 4px 0 4px}
+.fdesc dd{overflow:hidden}.fweb{white-space:nowrap;font-size:.8rem;opacity:.8}
