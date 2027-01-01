@@ -225,6 +225,8 @@ function guidePic(label, key) {
   return `<a class="fweb" href="${HM}${at[1]}" target="_blank" rel="noopener">photo in the ${key.startsWith('2026') ? '' : '2026 '}guide</a>${label === 'Base' ? '' : ' · '}`;
 }
 const webPics = (label, key) => label === 'Base' ? '' : `<a class="fweb" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${setName(key)} ${label}`)}" target="_blank" rel="noopener">more pictures</a>`;
+function guideBody(ls, key) { return `<dl class="fdesc">${ls.map(l => `<dt>${esc(l)}</dt><dd>${sampleOf(l, key)}${esc(describeFinish(l, key))} ${guidePic(l, key)}${webPics(l, key)}</dd>`).join('')}</dl><p class="sub">Pictures are your own cards that you confirmed. The words are the usual traits of each kind of finish, not checked card by card against this set. The serial number and the word on the back are the firm tests.${GUIDES[key] ? ` <a href="${GUIDES[key][1]}" target="_blank" rel="noopener">${esc(GUIDES[key][0])}</a>` : ''}</p>`; }
+document.addEventListener('toggle', e => { const d = e.target; if (d.open && d.dataset && d.dataset.guide && !d.querySelector('dl')) d.insertAdjacentHTML('beforeend', guideBody(JSON.parse(d.dataset.ls), d.dataset.guide)); }, true);
 function finBlock(tid, current) {
   const f = V.fin[tid]; if (!f || !f.ranked.length) return '';
   const top = f.ranked.filter((r, n) => n === 0 || r.score > 0).slice(0, 3).filter(r => r.label !== f.guess);
@@ -327,7 +329,9 @@ function finishPicker(key, serial, stamp, current) {
   const hint = [run ? `Serial /${run} narrows it to the first ${list.filter(l => runOf(l, key) === run).length || 0} choices; colour and serial alone do not decide the pattern.` : '',
     stamp ? `The back reads ${stamp}.` : ''].filter(Boolean).join(' ');
   const chip = l => `<button type="button" class="chipb" data-finish="${esc(l)}" title="${esc(describeFinish(l, key))}" aria-pressed="${l === current}">${esc(l)}</button>`;
-  const guide = ls => `<details class="look"><summary>What each of these looks like (${ls.length})</summary><dl class="fdesc">${ls.map(l => `<dt>${esc(l)}</dt><dd>${sampleOf(l, key)}${esc(describeFinish(l, key))} ${guidePic(l, key)}${webPics(l, key)}</dd>`).join('')}</dl><p class="sub">Pictures are your own cards that you confirmed. The words are the usual traits of each kind of finish, not checked card by card against this set. The serial number and the word on the back are the firm tests.${GUIDES[key] ? ` <a href="${GUIDES[key][1]}" target="_blank" rel="noopener">${esc(GUIDES[key][0])}</a>` : ''}</p></details>`;
+  // built only when opened: with sample pictures for every finish of every card on the Review screen the page was
+  // thousands of elements and froze (2027-01-01)
+  const guide = ls => `<details class="look" data-guide="${esc(key)}" data-ls="${esc(JSON.stringify(ls))}"><summary>What each of these looks like (${ls.length})</summary></details>`;
   // With no serial read, the everyday finishes come first and the numbered ones fold away: a numbered card shows its stamp.
   const rare = run ? [] : list.filter(l => runOf(l, key) !== 0 && l !== current), main = list.filter(l => !rare.includes(l));
   return `<div class="chips" style="flex-wrap:wrap;overflow:visible">${main.map(chip).join('')}
